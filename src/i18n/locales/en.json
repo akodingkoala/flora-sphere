@@ -1,0 +1,70 @@
+{
+  "app.title": "flora sphere",
+  "a11y.workbench": "Your flower workbench",
+  "a11y.guidance": "Suggestions for your bouquet",
+  "a11y.flowerPicker": "Flowers you can add",
+
+  "menu.tagline": "Try your bouquet before you buy it.",
+  "menu.start": "Start arranging",
+  "menu.settings": "Settings",
+
+  "loading.message": "Setting up your workbench…",
+
+  "hud.finish": "Finish bouquet",
+  "hud.undo": "Undo",
+  "hud.stemCount": "{count, plural, =0 {No stems yet} one {# stem} other {# stems}}",
+  "hud.addingFood": "Adding flower food…",
+  "hud.menu": "Menu",
+
+  "observe.title": "Your bouquet is ready",
+  "observe.hint": "Turn it over in your mind. Not quite right? You can keep arranging.",
+  "observe.keepArranging": "Keep arranging",
+  "observe.startOver": "Start over",
+
+  "guidance.start-with-showstopper": "Start with a showstopper flower, the star of your bouquet.",
+  "guidance.add-showstopper": "Add a showstopper. They should make up about a third of the bouquet.",
+  "guidance.add-greenery": "Add some greenery to frame your flowers.",
+  "guidance.add-filler": "Add filler flowers to fill the gaps.",
+  "guidance.make-focal-count-odd": "Try an odd number of showstoppers. It looks more natural.",
+  "guidance.bouquet-shorter-than-vase": "Your stems look short for this vase. Try taller flowers or a smaller vase.",
+  "guidance.balanced": "Lovely balance! Keep experimenting, or finish your bouquet.",
+
+  "role.showstopper": "Showstoppers",
+  "role.filler": "Fillers",
+  "role.greenery": "Greenery",
+
+  "flower.rose": "Rose",
+  "flower.tulip": "Tulip",
+  "flower.dahlia": "Dahlia",
+  "flower.lavender": "Lavender",
+  "flower.babyBreath": "Baby’s breath",
+  "flower.eucalyptus": "Eucalyptus",
+  "flower.fern": "Fern",
+  "vase.cylinder": "Tall cylinder vase",
+  "vase.roundJar": "Round jar",
+  "vase.bud": "Bud vase",
+
+  "settings.title": "Settings",
+  "settings.language": "Language",
+  "settings.quality": "Picture quality",
+  "settings.quality.auto": "Automatic (recommended)",
+  "settings.quality.low": "Low (smoothest on older devices)",
+  "settings.quality.balanced": "Balanced",
+  "settings.quality.high": "High",
+  "settings.quality.ultra": "Ultra (needs a powerful device)",
+  "settings.reducedMotion": "Reduce motion",
+  "settings.reducedMotion.help": "Skips spinning and swaying animations.",
+  "settings.close": "Done",
+  "settings.saveFailed": "Your settings could not be saved on this device, so they will reset when you close the page.",
+
+  "language.en": "English",
+  "language.en-XA": "Test language (accents)",
+
+  "error.retry": "Try again",
+  "error.graphics.title": "Your device can’t show the workbench",
+  "error.graphics.body": "flora sphere needs a newer browser or graphics setting to draw flowers. Your saved bouquets are safe. Try updating your browser, then try again.",
+  "error.deviceLost.title": "The picture paused",
+  "error.deviceLost.body": "Your device paused the graphics, which can happen when it is busy. Your saved bouquets are safe. Try again to get back to the workbench.",
+  "error.generic.title": "Something went wrong",
+  "error.generic.body": "flora sphere ran into a problem. Your saved bouquets are safe. Try again, and if it keeps happening, reload the page."
+}

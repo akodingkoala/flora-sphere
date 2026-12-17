@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { FLOWERS, VASES, getFlower } from '../../src/game/items/flowerCatalog';
+import { BouquetSession } from '../../src/game/session/bouquetSession';
+import { stemPose } from '../../src/game/worlds/workbench/stemLayout';
+
+const rose = getFlower('rose')!;
+const fern = getFlower('fern')!;
+
+describe('BouquetSession', () => {
+  it('adds, removes and undoes stems, always reversibly', () => {
+    const s = new BouquetSession(VASES[0]!);
+    const a = s.add(rose);
+    s.add(fern);
+    expect(s.currentStems).toHaveLength(2);
+    expect(s.remove(a.id)).toBe(true);
+    expect(s.remove(a.id)).toBe(false);
+    expect(s.undo()).toBe(true);
+    expect(s.undo()).toBe(false);
+    expect(s.currentStems).toHaveLength(0);
+  });
+
+  it('notifies listeners with fresh guidance', () => {
+    const s = new BouquetSession(VASES[0]!);
+    const seen: string[][] = [];
+    s.events.on('changed', ({ guidance }) => seen.push([...guidance]));
+    s.add(rose);
+    expect(seen[0]).toEqual(['add-greenery', 'add-filler']);
+  });
+
+  it('gives each stem a unique id', () => {
+    const s = new BouquetSession(VASES[0]!);
+    const ids = new Set([s.add(rose).id, s.add(rose).id, s.add(rose).id]);
+    expect(ids.size).toBe(3);
+  });
+});
+
+describe('flower catalog', () => {
+  it('has unique ids and every role represented', () => {
+    expect(new Set(FLOWERS.map((f) => f.id)).size).toBe(FLOWERS.length);
+    expect(new Set(FLOWERS.map((f) => f.role))).toEqual(new Set(['showstopper', 'filler', 'greenery']));
+  });
+});
+
+describe('stemPose', () => {
+  it('is deterministic and keeps the first stem centered', () => {
+    expect(stemPose(0)).toMatchObject({ x: 0, z: 0, tiltX: 0, tiltZ: -0 });
+    expect(stemPose(5)).toEqual(stemPose(5));
+  });
+  it('fans stems outward without overlapping positions', () => {
+    const poses = Array.from({ length: 12 }, (_, i) => stemPose(i));
+    const keys = new Set(poses.map((p) => `${p.x.toFixed(4)},${p.z.toFixed(4)}`));
+    expect(keys.size).toBe(12);
+  });
+  it('keeps every stem inside the 5 cm vase rim', () => {
+    for (let i = 0; i < 40; i++) {
+      const p = stemPose(i);
+      const atRim = Math.hypot(p.x, p.z) + Math.tan(Math.hypot(p.tiltX, p.tiltZ)) * (0.06 - p.lift);
+      expect(atRim).toBeLessThan(0.05);
+    }
+  });
+});

@@ -1,0 +1,290 @@
+/**
+ * Composition root: the only place that knows about every layer and wires them together.
+ * Keep it as wiring only. Rules belong in src/game, mechanisms in src/engine, text in src/i18n.
+ */
+import en from '../i18n/locales/en.json';
+import { ASSET_MANIFEST } from '../assets/manifest';
+import { AssetLoader } from '../assets/loaders/assetLoader';
+import { AnimationService } from '../engine/animation/animationService';
+import { AudioService } from '../engine/audio/audioService';
+import { CameraRig } from '../engine/camera/cameraRig';
+import { DiagnosticsOverlay, diagnosticsEnabled } from '../engine/debug/diagnostics';
+import { InputService } from '../engine/input/inputService';
+import { selectInitialProfile } from '../engine/quality/capabilities';
+import { QualityController } from '../engine/quality/qualityController';
+import { createRenderSurface, RendererInitError, type RenderSurface } from '../engine/renderer/renderSurface';
+import { SceneManager } from '../engine/scene/sceneManager';
+import { FixedStepClock, GameLoop, presentationSeconds } from '../engine/time/gameLoop';
+import { FLOWERS, VASES } from '../game/items/flowerCatalog';
+import { BouquetSession } from '../game/session/bouquetSession';
+import { GameStateMachine } from '../game/states/gameStateMachine';
+import { WorkbenchWorld } from '../game/worlds/workbench/workbenchWorld';
+import { applyDocumentLocale, I18n, PSEUDO_LOCALE } from '../i18n/i18nService';
+import { SaveStore } from '../persistence/saveStore';
+import type { QualityChoice } from '../shared/saveSchema';
+import { ScreenManager, type Screen } from '../ui/screenManager';
+import { createErrorScreen, type ErrorKind } from '../ui/screens/errorScreen';
+import { createHud } from '../ui/screens/hud';
+import { createLoadingScreen } from '../ui/screens/loadingScreen';
+import { createMainMenu } from '../ui/screens/mainMenu';
+import { createObserveScreen } from '../ui/screens/observeScreen';
+import { createSettingsPanel } from '../ui/screens/settingsPanel';
+
+const FINISH_SPIN_MS = 2200;
+
+function safeLocalStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null; // blocked by privacy settings
+  }
+}
+
+export async function bootstrap(doc: Document): Promise<void> {
+  const gameRoot = doc.getElementById('game-root');
+  const uiRoot = doc.getElementById('ui-root');
+  if (!gameRoot || !uiRoot) throw new Error('The page is missing its game containers');
+
+  // --- text, saves, settings -------------------------------------------------
+  const store = new SaveStore(safeLocalStorage());
+  let save = store.load();
+  const isDev = import.meta.env.DEV;
+  const i18n = new I18n({
+    fallbackLocale: 'en',
+    resources: { en },
+    onMissing: (key, locale) => console.warn(`[i18n] missing "${key}" for ${locale}`),
+  });
+  // The accented test language is a developer tool: ignore it if it was saved but is not offered in this build.
+  const savedLocale = save.settings.locale === PSEUDO_LOCALE && !isDev ? null : save.settings.locale;
+  i18n.setLocale(savedLocale ?? doc.defaultView?.navigator.language ?? 'en');
+  applyDocumentLocale(doc, i18n);
+
+  const systemReducedMotion = doc.defaultView?.matchMedia('(prefers-reduced-motion: reduce)');
+  const reducedMotion = () => save.settings.reducedMotion ?? systemReducedMotion?.matches ?? false;
+  let saveFailed = false;
+  const persist = (mutator: (draft: typeof save) => void) => {
+    const result = store.update(mutator);
+    save = result.data;
+    saveFailed = !result.saved;
+    settings.setSaveFailed(saveFailed);
+  };
+
+  // --- state and screens -----------------------------------------------------
+  const state = new GameStateMachine();
+  const screens = new ScreenManager(uiRoot);
+  const session = new BouquetSession(VASES[0]!);
+  const animation = new AnimationService();
+  const audio = new AudioService();
+  const input = new InputService();
+  const assets = new AssetLoader();
+
+  let surface: RenderSurface | null = null;
+  let quality: QualityController | null = null;
+  let loop: GameLoop | null = null;
+
+  const showError = (kind: ErrorKind) => {
+    screens.setBase(createErrorScreen(doc, i18n, kind, () => doc.defaultView?.location.reload()));
+  };
+  state.events.on('changed', ({ to }) => {
+    doc.body.dataset['state'] = to;
+  });
+
+  const loading = createLoadingScreen(doc, i18n);
+  state.go('loading');
+  screens.setBase(loading);
+
+  // --- renderer (async; nothing else starts until it is ready) ----------------
+  const coarse = doc.defaultView?.matchMedia('(pointer: coarse)').matches ?? false;
+  const nav = doc.defaultView?.navigator as (Navigator & { deviceMemory?: number }) | undefined;
+  const initialProfile = selectInitialProfile({
+    deviceMemoryGb: nav?.deviceMemory ?? null,
+    cpuCores: nav?.hardwareConcurrency ?? null,
+    devicePixelRatio: doc.defaultView?.devicePixelRatio ?? 1,
+    coarsePointer: coarse,
+    backend: 'webgl2', // conservative until the real backend is known
+  });
+  quality = new QualityController(initialProfile);
+  quality.setChoice(save.settings.quality);
+
+  try {
+    // Developer switch for testing the WebGL 2 path on a WebGPU-capable machine: add ?renderer=webgl to the URL.
+    const forceWebGL = diagnosticsEnabled(window.location.search, isDev) && new URLSearchParams(window.location.search).get('renderer') === 'webgl';
+    surface = await createRenderSurface({
+      profile: quality.profile,
+      forceWebGL,
+      onDeviceLost: () => {
+        state.fail();
+        loop?.pause();
+        showError('deviceLost');
+      },
+    });
+  } catch (error) {
+    if (!(error instanceof RendererInitError)) console.error(error);
+    state.fail();
+    showError('graphics');
+    return;
+  }
+  surface.canvas.setAttribute('role', 'img');
+  surface.canvas.setAttribute('aria-label', i18n.t('a11y.workbench'));
+  gameRoot.appendChild(surface.canvas);
+  doc.body.dataset['backend'] = surface.backend;
+
+  // --- world -----------------------------------------------------------------
+  const rig = new CameraRig();
+  const world = new WorkbenchWorld();
+  const scenes = new SceneManager();
+  scenes.register(world);
+  const applyMotionPreference = () => {
+    animation.setReducedMotion(reducedMotion());
+    world.setReducedMotion(reducedMotion());
+  };
+  applyMotionPreference();
+
+  const applyQuality = () => {
+    if (!surface || !quality) return;
+    surface.applyProfile(quality.profile);
+    scenes.applyProfile(quality.profile);
+    resize();
+  };
+  const resize = () => {
+    if (!surface) return;
+    const w = gameRoot.clientWidth || window.innerWidth;
+    const h = gameRoot.clientHeight || window.innerHeight;
+    surface.resize(w, h);
+    rig.resize(w, h);
+  };
+  new ResizeObserver(resize).observe(gameRoot);
+  applyQuality();
+
+  // --- assets (the first bootstrap draws everything from code) ---------------
+  try {
+    await assets.load(ASSET_MANIFEST.filter((a) => a.preload), (p) => loading.setProgress(p.total === 0 ? 1 : p.loaded / p.total));
+  } catch (error) {
+    console.error(error);
+    state.fail();
+    showError('generic');
+    return;
+  }
+  loading.setProgress(1);
+
+  // --- screens ---------------------------------------------------------------
+  const settings = createSettingsPanel(
+    doc,
+    i18n,
+    isDev,
+    () => ({ locale: i18n.locale, quality: save.settings.quality, reducedMotion: reducedMotion() }),
+    {
+      onLocale: (locale) => {
+        persist((d) => void (d.settings.locale = locale));
+        i18n.setLocale(locale);
+      },
+      onQuality: (choice: QualityChoice) => {
+        persist((d) => void (d.settings.quality = choice));
+        quality?.setChoice(choice);
+        applyQuality();
+      },
+      onReducedMotion: (value) => {
+        persist((d) => void (d.settings.reducedMotion = value));
+        applyMotionPreference();
+      },
+      onClose: () => screens.popModal(),
+    },
+  );
+  i18n.onChange(() => {
+    applyDocumentLocale(doc, i18n);
+    surface?.canvas.setAttribute('aria-label', i18n.t('a11y.workbench'));
+    screens.refreshAll();
+  });
+
+  const menu: Screen = createMainMenu(doc, i18n, {
+    onStart: () => {
+      void audio.unlock();
+      state.go('arranging');
+    },
+    onSettings: () => screens.pushModal(settings),
+  });
+
+  const hud = createHud(doc, i18n, FLOWERS, {
+    onAdd: (flower) => session.add(flower),
+    onUndo: () => void session.undo(),
+    onFinish: () => state.go('finishing'),
+    onMenu: () => state.go('menu'),
+  });
+
+  const observe = createObserveScreen(doc, i18n, {
+    onKeepArranging: () => state.go('arranging'),
+    onStartOver: () => {
+      session.clear();
+      state.go('arranging');
+    },
+  });
+
+  session.events.on('changed', ({ stems, guidance }) => {
+    world.syncStems(stems);
+    const counts = { showstopper: 0, filler: 0, greenery: 0 };
+    for (const s of stems) counts[s.flower.role]++;
+    hud.update({ total: stems.length, counts, guidance });
+  });
+
+  state.events.on('changed', ({ to }) => {
+    switch (to) {
+      case 'menu':
+        screens.setBase(menu);
+        break;
+      case 'arranging':
+        world.setSpin(0);
+        hud.setFinishing(false);
+        screens.setBase(hud);
+        break;
+      case 'finishing':
+        hud.setFinishing(true);
+        void animation.play({ durationMs: FINISH_SPIN_MS, apply: (v) => world.setSpin(v) }).then(() => {
+          if (state.current === 'finishing') state.go('observing');
+        });
+        break;
+      case 'observing':
+        screens.setBase(observe);
+        break;
+      default:
+        break;
+    }
+  });
+
+  input.events.on('action', (action) => {
+    if (action !== 'back' || screens.handleBack()) return;
+    if (state.current === 'arranging') state.go('menu');
+  });
+  input.attach();
+
+  // --- the central game loop -------------------------------------------------
+  const diagnostics = diagnosticsEnabled(window.location.search, isDev) ? new DiagnosticsOverlay(uiRoot) : null;
+  loop = new GameLoop(new FixedStepClock(), {
+    // Fixed steps: gameplay simulation and anything that must be deterministic.
+    update: (dt) => scenes.update(dt),
+    render: (_alpha, frameMs) => {
+      if (!surface || !quality) return;
+      // Real (clamped) frame time: presentation-only animation.
+      animation.update(presentationSeconds(frameMs));
+      surface.render(scenes.active.scene, rig.camera);
+      const changed = quality.onFrame(frameMs, { critical: state.current === 'finishing' });
+      if (changed) applyQuality();
+      if (diagnostics) {
+        diagnostics.onFrame(frameMs);
+        const stats = surface.stats();
+        diagnostics.show({ backend: surface.backend, profile: quality.profile.id, ...stats });
+      }
+    },
+  });
+  doc.addEventListener('visibilitychange', () => {
+    if (doc.hidden) {
+      loop?.pause();
+    } else {
+      loop?.resume();
+      quality?.restartWarmup(); // frames right after returning from the background are not representative
+    }
+  });
+  surface.setLoop((time) => loop?.tick(time));
+
+  if (i18n.locale === PSEUDO_LOCALE) screens.refreshAll();
+  state.go('menu');
+}

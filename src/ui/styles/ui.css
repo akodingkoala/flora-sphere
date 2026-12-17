@@ -1,0 +1,98 @@
+/* flora sphere game UI: warm paper, soft shadows, rounded shapes. Logical properties keep RTL working. */
+:root {
+  --paper: #fbf3e6;
+  --paper-deep: #f1e3cf;
+  --ink: #4a3b32;
+  --ink-soft: #7a665a;
+  --rose: #d9647f;
+  --rose-deep: #b84a66;
+  --leaf: #5f8f62;
+  --shadow: 0 6px 18px rgba(74, 59, 50, 0.18);
+  --radius: 18px;
+  --ease: 200ms ease;
+  font-family: ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif;
+  color: var(--ink);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; } /* our display rules must not override the hidden attribute */
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper-deep); }
+
+#game-root { position: fixed; inset: 0; }
+#game-root canvas { display: block; width: 100%; height: 100%; }
+#ui-root { position: fixed; inset: 0; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+.screen { position: absolute; inset: 0; display: flex; flex-direction: column; pointer-events: none; animation: screen-in var(--ease) both; }
+.screen > * { pointer-events: auto; }
+@keyframes screen-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Loading */
+.screen-loading, .screen-menu, .screen-error, .screen-modal { align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 24px; }
+.screen-loading, .screen-menu { background: radial-gradient(circle at 50% 40%, var(--paper), var(--paper-deep)); pointer-events: auto; }
+.screen-error, .screen-modal { background: rgba(74, 59, 50, 0.35); pointer-events: auto; }
+.progress { inline-size: min(280px, 70vw); block-size: 8px; border-radius: 99px; background: rgba(74, 59, 50, 0.12); overflow: hidden; }
+.progress-fill { block-size: 100%; inline-size: 0; background: var(--leaf); transition: inline-size var(--ease); }
+.orb-spinner { inline-size: 44px; block-size: 44px; border-radius: 50%; background: conic-gradient(from 0deg, var(--leaf), var(--rose), var(--leaf)); animation: spin 1.6s linear infinite; mask: radial-gradient(circle, transparent 46%, #000 48%); }
+.orb-spinner.small { inline-size: 22px; block-size: 22px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Menu */
+.menu-title { margin: 0; font-size: clamp(2.4rem, 8vw, 4.2rem); letter-spacing: 0.02em; color: var(--rose-deep); }
+.menu-tagline { margin: 0; font-size: 1.15rem; color: var(--ink-soft); }
+.menu-actions { display: flex; flex-direction: column; gap: 12px; inline-size: min(300px, 80vw); margin-block-start: 12px; }
+
+/* Panels */
+.panel { background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px; inline-size: min(440px, 92vw); display: flex; flex-direction: column; gap: 14px; text-align: start; }
+.panel h2 { margin: 0; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field-check { flex-direction: row; align-items: center; gap: 10px; }
+.field select { min-block-size: 44px; border-radius: 12px; border: 2px solid rgba(74, 59, 50, 0.25); padding-inline: 10px; background: #fff; color: var(--ink); font: inherit; }
+.field input[type='checkbox'] { inline-size: 24px; block-size: 24px; accent-color: var(--rose); }
+.help { margin: 0; font-size: 0.9rem; color: var(--ink-soft); }
+.help.warn { color: var(--rose-deep); }
+
+/* HUD */
+.screen-hud { justify-content: space-between; padding: 12px; gap: 12px; }
+.hud-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.hud-head { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.hud-head .hud-top { align-self: stretch; }
+.hud-bottom { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.chip { background: var(--paper); border-radius: 99px; padding: 6px 12px; font-size: 0.9rem; box-shadow: var(--shadow); }
+.chip-showstopper { border-inline-start: 6px solid var(--rose); }
+.chip-greenery { border-inline-start: 6px solid var(--leaf); }
+.chip-filler { border-inline-start: 6px solid #8a6fc0; }
+.guidance { margin: 0; max-inline-size: min(560px, 94vw); background: var(--paper); border-radius: var(--radius); padding: 12px 16px; box-shadow: var(--shadow); text-align: center; line-height: 1.4; }
+.picker { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-inline-size: min(760px, 96vw); }
+.hud-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.finishing-banner { display: flex; gap: 10px; align-items: center; background: var(--paper); border-radius: 99px; padding: 8px 16px; box-shadow: var(--shadow); }
+.screen-observe { justify-content: flex-end; align-items: center; padding: 16px; }
+
+/* Buttons: idle, hover, focus-visible, pressed, disabled, selected, busy */
+.btn { min-block-size: 48px; min-inline-size: 48px; padding: 8px 18px; border-radius: 14px; border: 2px solid transparent; font: inherit; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: transform var(--ease), box-shadow var(--ease), background var(--ease); box-shadow: var(--shadow); }
+.btn-primary { background: var(--rose); color: #fff; }
+.btn-secondary { background: var(--paper); color: var(--ink); border-color: rgba(74, 59, 50, 0.18); }
+.btn-quiet { background: rgba(251, 243, 230, 0.85); color: var(--ink); box-shadow: none; }
+.btn:hover:not(:disabled) { transform: translateY(-2px); }
+.btn-primary:hover:not(:disabled) { background: var(--rose-deep); }
+.btn:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
+.btn:focus-visible, .field select:focus-visible, .field input:focus-visible { outline: 3px solid var(--leaf); outline-offset: 3px; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+.btn[aria-pressed='true'] { border-color: var(--leaf); }
+.btn[data-busy='true'] { cursor: progress; opacity: 0.85; }
+.flower-btn { flex-direction: row; padding-block: 6px; }
+.swatch { inline-size: 18px; block-size: 18px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.8); box-shadow: 0 0 0 1px rgba(74, 59, 50, 0.25); }
+.role-tag { font-size: 0.72rem; font-weight: 500; color: var(--ink-soft); }
+
+/* Narrow screens: one swipeable row of flowers keeps the vase visible */
+@media (max-width: 720px) {
+  .picker { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; inline-size: 100%; max-inline-size: 100%; scroll-snap-type: x proximity; scrollbar-width: thin; padding-block: 4px 6px; }
+  .flower-btn { flex: 0 0 auto; scroll-snap-align: start; }
+  .guidance { font-size: 0.92rem; padding: 10px 14px; }
+}
+
+/* Developer diagnostics (only with ?debug=1) */
+.dev-diagnostics { position: absolute; inset-block-end: 8px; inset-inline-start: 8px; margin: 0; padding: 6px 8px; font: 11px/1.4 ui-monospace, monospace; color: #fff; background: rgba(0, 0, 0, 0.6); border-radius: 6px; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

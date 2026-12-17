@@ -1,0 +1,46 @@
+import { expect, test } from '@playwright/test';
+
+const state = (page: import('@playwright/test').Page) => page.locator('body');
+
+test('the core loop runs: menu, arrange, finish, observe', async ({ page }) => {
+  await page.goto('/');
+  await expect(state(page)).toHaveAttribute('data-state', 'menu', { timeout: 20_000 });
+  await expect(page.locator('canvas')).toBeVisible();
+  await expect(state(page)).toHaveAttribute('data-backend', /webgpu|webgl2/);
+
+  await page.getByTestId('start').click();
+  await expect(state(page)).toHaveAttribute('data-state', 'arranging');
+  await page.getByTestId('add-rose').click();
+  await page.getByTestId('add-fern').click();
+  await expect(page.locator('.guidance')).not.toBeEmpty();
+  await expect(page.locator('.finishing-banner')).not.toBeVisible(); // hidden while arranging
+
+  await page.getByTestId('finish').click();
+  await expect(state(page)).toHaveAttribute('data-state', 'finishing');
+  await expect(page.locator('.finishing-banner')).toBeVisible();
+  await expect(state(page)).toHaveAttribute('data-state', 'observing', { timeout: 10_000 });
+
+  await page.getByTestId('keep-arranging').click();
+  await expect(state(page)).toHaveAttribute('data-state', 'arranging');
+});
+
+test('settings open, close with Escape, and give focus back', async ({ page }) => {
+  await page.goto('/');
+  await expect(state(page)).toHaveAttribute('data-state', 'menu', { timeout: 20_000 });
+  const open = page.getByTestId('open-settings');
+  await open.focus();
+  await open.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(open).toBeFocused();
+});
+
+test('the page never scrolls sideways and the canvas fills the screen', async ({ page }) => {
+  await page.goto('/');
+  await expect(state(page)).toHaveAttribute('data-state', 'menu', { timeout: 20_000 });
+  const { scrollW, clientW } = await page.evaluate(() => ({ scrollW: document.documentElement.scrollWidth, clientW: document.documentElement.clientWidth }));
+  expect(scrollW).toBeLessThanOrEqual(clientW);
+  const box = await page.locator('canvas').boundingBox();
+  expect(box?.width ?? 0).toBeGreaterThan(200);
+});
