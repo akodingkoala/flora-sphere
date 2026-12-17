@@ -1,0 +1,57 @@
+# UI, menus, HUD and buttons
+
+The UI is game-styled DOM layered over the canvas (`#ui-root`), not a website: warm paper panels, rounded shapes, soft shadows
+(`src/ui/styles/ui.css`). Logical CSS properties are used so right-to-left layouts mirror correctly.
+
+## Screens
+
+| Screen | File | Purpose |
+| --- | --- | --- |
+| Loading | `screens/loadingScreen.ts` | Progress while the renderer and assets start |
+| Main menu | `screens/mainMenu.ts` | One primary action (Start arranging), Settings secondary |
+| HUD | `screens/hud.ts` | Stem counts, one guidance message, flower picker, Undo, Finish |
+| Observe | `screens/observeScreen.ts` | Result: Keep arranging (primary) or Start over |
+| Settings (modal) | `screens/settingsPanel.ts` | Language, picture quality, reduce motion |
+| Error | `screens/errorScreen.ts` | Graphics unavailable, picture paused, generic; always offers Try again |
+
+Not needed yet (add when the mechanic exists): inventory, shop, dialogue, quests, save slots, tutorials/onboarding, victory/failure (there is no failure).
+
+## Rules
+
+- One responsibility per screen. Game state stays outside; screens read events and call callbacks.
+- `ScreenManager` holds one base screen plus a stack of modals. Layers beneath a modal are `inert`, focus returns to the previous element when a modal closes, Escape closes the top modal.
+- Screens rebuild their text from `I18n` on language change (`Bindings`/`refresh`).
+
+## Button states (`components/gameButton.ts` + CSS)
+
+| State | How |
+| --- | --- |
+| Idle / hover | default / `:hover` (lift) |
+| Keyboard focus | `:focus-visible` outline (3 px) |
+| Pressed | `:active` |
+| Disabled | `disabled`, reduced opacity |
+| Selected | `aria-pressed="true"` |
+| Busy | `data-busy="true"` + `aria-busy`; clicks ignored |
+| Cooldown | rapid repeat clicks ignored for 250 ms (flower and undo buttons opt out so players can add quickly) |
+| Error | not used by any control yet |
+
+Targets are at least 48 px tall. Transitions are 200 ms and disabled by `prefers-reduced-motion`.
+
+## Layout and accessibility
+
+- Safe-area insets padding on `#ui-root`; guidance at the top and controls at the bottom so the vase stays visible.
+- Below 720 px wide the flower picker becomes one swipeable row.
+- The canvas has `role="img"` and a translated label. Guidance and the finishing message use `role="status"`; errors use `role="alert"`; the settings dialog uses `aria-modal` and `aria-labelledby`.
+- Color is never the only signal: roles are named in text next to the color swatches.
+- Not yet verified: screen-reader walkthroughs, controller input, text scaling beyond browser zoom, contrast audit.
+
+## Player-readable output
+
+Everything shown to players comes from `src/i18n/locales/*.json` as plain language with a next step. Errors say what happened,
+that saved bouquets are safe, and what to do. A test (`localeCompleteness.test.ts`) fails if player text contains developer wording
+(exceptions, `null`, HTTP codes, hex, TODO). Technical detail goes to the console or the developer overlay (`?debug=1`, never shown by default in production).
+
+## Tests
+
+`tests/integration/screenManager.test.ts` (focus, inert, stacking), `hudFlow.test.ts` (guidance, locking, rapid input),
+`tests/e2e/smoke.spec.ts` (settings focus restoration, layout, core loop).

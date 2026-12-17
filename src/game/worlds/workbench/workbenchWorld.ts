@@ -1,0 +1,136 @@
+import * as THREE from 'three/webgpu';
+import type { SceneDefinition } from '../../../engine/scene/sceneManager';
+import type { QualityProfile } from '../../../engine/quality/profiles';
+import type { Stem } from '../../session/bouquetSession';
+import type { VaseDef } from '../../items/flowerCatalog';
+import { PLANT_VARIANTS, PlantLibrary } from './plants/plantLibrary';
+import { stemPose } from './stemLayout';
+
+const BASE_VASE_HEIGHT_CM = 22;
+
+/**
+ * The cozy workbench: table, wall, vase, a few lights and the bouquet.
+ * Everything is drawn from code; the plant models live in ./plants.
+ * Placement and visuals only: the bouquet rules live in game/rules and game/session.
+ */
+export class WorkbenchWorld implements SceneDefinition {
+  readonly id = 'workbench';
+  readonly scene = new THREE.Scene();
+
+  private readonly spinPivot = new THREE.Group();
+  private readonly vase: THREE.Mesh;
+  private readonly bouquetRoot = new THREE.Group();
+  private readonly orb: THREE.Mesh;
+  private readonly keyLight = new THREE.DirectionalLight(0xfff1d6, 2.2);
+  private readonly plants = new PlantLibrary();
+  private swayTime = 0;
+  private reducedMotion = false;
+
+  constructor() {
+    this.scene.background = new THREE.Color(0xf1e3cf);
+
+    this.scene.add(new THREE.HemisphereLight(0xfff4e0, 0xb59a7a, 1.4));
+    this.keyLight.position.set(0.8, 1.6, 1.2);
+    this.keyLight.shadow.camera.near = 0.2;
+    this.keyLight.shadow.camera.far = 6;
+    this.keyLight.shadow.camera.left = -1;
+    this.keyLight.shadow.camera.right = 1;
+    this.keyLight.shadow.camera.top = 1;
+    this.keyLight.shadow.camera.bottom = -1;
+    // Petals are thin sheets: a small offset stops them from striping themselves with shadow.
+    this.keyLight.shadow.bias = -0.0004;
+    this.keyLight.shadow.normalBias = 0.002;
+    this.scene.add(this.keyLight);
+
+    // Deep enough that tall (portrait) screens never see the front edge of the table.
+    const table = new THREE.Mesh(new THREE.BoxGeometry(8, 0.06, 6), new THREE.MeshStandardMaterial({ color: 0xb98a5b, roughness: 0.75 }));
+    table.position.set(0, -0.03, 1.8);
+    table.receiveShadow = true;
+    this.scene.add(table);
+
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), new THREE.MeshStandardMaterial({ color: 0xe9d8c2, roughness: 1 }));
+    wall.position.set(0, 1.4, -1.2);
+    this.scene.add(wall);
+
+    this.vase = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, BASE_VASE_HEIGHT_CM / 100, 32), new THREE.MeshStandardMaterial({ color: 0xcfe3e0, roughness: 0.25, metalness: 0.05 }));
+    this.vase.position.y = BASE_VASE_HEIGHT_CM / 200;
+    this.vase.castShadow = true;
+    this.bouquetRoot.position.y = BASE_VASE_HEIGHT_CM / 100;
+    this.spinPivot.add(this.vase, this.bouquetRoot);
+    this.scene.add(this.spinPivot);
+
+    // A small decorative orb that always turns slowly, so you can see the game loop is alive.
+    this.orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.05, 1), new THREE.MeshStandardMaterial({ color: 0x9fcf9a, roughness: 0.5, flatShading: true }));
+    this.orb.position.set(-0.38, 0.06, 0.1);
+    this.orb.castShadow = true;
+    this.scene.add(this.orb);
+  }
+
+  setReducedMotion(value: boolean): void {
+    this.reducedMotion = value;
+    if (value) this.bouquetRoot.rotation.set(0, 0, 0);
+  }
+
+  setVase(vase: VaseDef): void {
+    const scale = vase.heightCm / BASE_VASE_HEIGHT_CM;
+    this.vase.scale.y = scale;
+    this.vase.position.y = (BASE_VASE_HEIGHT_CM / 200) * scale;
+    this.bouquetRoot.position.y = vase.heightCm / 100;
+  }
+
+  /** Progress 0..1 of the finishing spin; one full turn. */
+  setSpin(progress: number): void {
+    this.spinPivot.rotation.y = progress * Math.PI * 2;
+  }
+
+  syncStems(stems: readonly Stem[]): void {
+    this.bouquetRoot.clear();
+    const grown = new Map<string, number>();
+    stems.forEach((stem, index) => {
+      const pose = stemPose(index);
+      // The nth stem of a flower uses its nth variant, so e.g. four tulips come in four colors.
+      const nth = grown.get(stem.flower.id) ?? 0;
+      grown.set(stem.flower.id, nth + 1);
+      const lengthM = Math.max(0.12, (stem.flower.heightCm / 100) * 0.55);
+      const plant = new THREE.Mesh(this.plants.geometry(stem.flower.id, lengthM, nth % PLANT_VARIANTS), this.plants.material);
+      plant.rotation.y = pose.yaw;
+      plant.castShadow = true;
+      plant.receiveShadow = true;
+
+      const group = new THREE.Group();
+      group.position.set(pose.x, pose.lift - 0.06, pose.z);
+      group.rotation.set(pose.tiltX, 0, pose.tiltZ);
+      group.add(plant);
+      this.bouquetRoot.add(group);
+    });
+  }
+
+  update(stepSeconds: number): void {
+    this.swayTime += stepSeconds;
+    if (!this.reducedMotion) {
+      this.orb.rotation.y += stepSeconds * 0.6;
+      this.bouquetRoot.rotation.z = Math.sin(this.swayTime * 0.8) * 0.01;
+    }
+  }
+
+  applyProfile(profile: QualityProfile): void {
+    const on = profile.shadows !== 'off';
+    this.keyLight.castShadow = on;
+    if (on && this.keyLight.shadow.mapSize.x !== profile.shadowMapSize) {
+      this.keyLight.shadow.mapSize.set(profile.shadowMapSize, profile.shadowMapSize);
+      this.keyLight.shadow.map?.dispose();
+      this.keyLight.shadow.map = null;
+    }
+  }
+
+  dispose(): void {
+    this.scene.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        obj.geometry.dispose();
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) m.dispose();
+      }
+    });
+    this.plants.dispose();
+  }
+}
