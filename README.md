@@ -1,43 +1,18 @@
 # flora sphere
 
-A cozy, first-person bouquet simulator. Try flowers, fillers, greenery and vases together on a
-workbench *before* you buy them, with gentle guidance based on classic arranging rules
-(thirds, color themes, odd numbers of focal flowers). There is no failure, no timer and no twist.
+Never made a "game" like this before and I was trying to think of it as a "game" but I eventually realized it's just a cozy sandbox style game. I learned about different game genres and learned things like "point and click" and other terms to describe different games.  Florasphere is a bouquet simulator. Instead of buying flowers in real life and imagining what the flowers will look like with each other you can tinker with flowers, fillers, greenery and vases together on a
+workbench *before* you buy them, with some tips I gathered from researching about professional bouquet making for weddings and social events on various blogs! (I will credit all the inspiring women below)
+
+blogs I read which helped me learned about the components of a bouquet:
+
+https://www.steviestorck.com/blog/2022/5/4/a-modern-guide-to-floral-arranging
+
+https://christinecovinoblog.com/how-to-arrange-bouquets-like-a-pro-tips/
 
 Design source of truth: [docs/game-design/mechanics-and-core-loop.md](docs/game-design/mechanics-and-core-loop.md).
 
-## Status
 
-Architecture scaffold plus a small playable bootstrap: a Three.js workbench scene, a flower picker with
-detailed stems, live guidance, and the finish loop (finish bouquet, "adding flower food" spin, observe).
-The flowers are modeled in code (`src/game/worlds/workbench/plants`); the room and vases are still simple placeholders. There is no backend, no analytics and no onboarding yet.
-
-## Quick start
-
-Requires Node.js 22 or newer.
-
-```bash
-npm install
-npm run dev
-```
-
-Open the address Vite prints (http://localhost:5173). Add `?debug=1` for the developer overlay
-and `?debug=1&renderer=webgl` to force the WebGL 2 path.
-
-## Commands
-
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Start the dev server |
-| `npm run check` | **Run after every change:** typecheck, i18n check, unit/integration tests, production build |
-| `npm test` | Unit, integration and save-format tests (Vitest) |
-| `npm run test:e2e` | Browser tests (Playwright). First run `npx playwright install chromium` |
-| `npm run typecheck` | TypeScript only |
-| `npm run i18n:check` | Translation keys used vs defined |
-| `npm run build` / `npm run preview` | Production build / serve it |
-
-## Layout
-
+#frame
 ```
 src/
   app/          composition root (wiring only)
