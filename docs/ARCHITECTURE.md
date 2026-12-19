@@ -69,5 +69,5 @@ Both rule sets are enforced by `tests/unit/dependencyRules.test.ts`. If it fails
 ## Known limitations
 
 - Production bundle is about 850 kB (Three.js WebGPU build). Code-splitting the renderer is a future task.
-- All art is generated in code. The seven plants are detailed models (`worlds/workbench/plants`); the room and vases are placeholders.
+- All art is generated in code. The plants (over 100, listed in `game/items/flowerList.ts`) are detailed models (`worlds/workbench/plants`); the room and vases are placeholders.
 - No analytics, onboarding, audio files or backend yet (README steps 7, 9, 5 and 3).

@@ -1,5 +1,11 @@
+import { FLOWER_LIST } from './flowerList';
+
 export type StemRole = 'showstopper' | 'filler' | 'greenery';
 export type StemShape = 'vertical' | 'bushy' | 'trailing';
+
+/** Headings inside a category, in the order they appear. */
+export const FLOWER_GROUPS = ['focal', 'line', 'secondary', 'airy', 'eucalyptus', 'leafy', 'fern', 'bigLeaf', 'texture'] as const;
+export type FlowerGroup = (typeof FLOWER_GROUPS)[number];
 
 export interface FlowerDef {
   /** Stable ID used in saves and analytics. Never shown to players. */
@@ -7,21 +13,23 @@ export interface FlowerDef {
   /** Translation key for the player-facing name. */
   nameKey: string;
   role: StemRole;
+  group: FlowerGroup;
   shape: StemShape;
-  /** Color of the dot in the flower picker (sRGB hex). The 3D model's colors live in worlds/workbench/plants. */
-  color: number;
+  /** Height of a medium stem. Use stemHeightCm() for the height of a chosen size. */
   heightCm: number;
 }
 
-export const FLOWERS: readonly FlowerDef[] = [
-  { id: 'rose', nameKey: 'flower.rose', role: 'showstopper', shape: 'vertical', color: 0xc8102a, heightCm: 45 },
-  { id: 'tulip', nameKey: 'flower.tulip', role: 'showstopper', shape: 'vertical', color: 0xf4703f, heightCm: 40 },
-  { id: 'dahlia', nameKey: 'flower.dahlia', role: 'showstopper', shape: 'bushy', color: 0xe88468, heightCm: 50 },
-  { id: 'lavender', nameKey: 'flower.lavender', role: 'filler', shape: 'vertical', color: 0xb35fd0, heightCm: 40 },
-  { id: 'baby-breath', nameKey: 'flower.babyBreath', role: 'filler', shape: 'bushy', color: 0xf4f0ea, heightCm: 35 },
-  { id: 'eucalyptus', nameKey: 'flower.eucalyptus', role: 'greenery', shape: 'trailing', color: 0x7fa88f, heightCm: 45 },
-  { id: 'fern', nameKey: 'flower.fern', role: 'greenery', shape: 'bushy', color: 0x6f9c2c, heightCm: 35 },
-];
+/** Every flower, filler and greenery can be added in each of these heights. */
+export const STEM_SIZES = ['short', 'medium', 'tall'] as const;
+export type StemSize = (typeof STEM_SIZES)[number];
+
+const SIZE_SCALE: Readonly<Record<StemSize, number>> = { short: 0.75, medium: 1, tall: 1.3 };
+
+export function stemHeightCm(flower: FlowerDef, size: StemSize): number {
+  return flower.heightCm * SIZE_SCALE[size];
+}
+
+export const FLOWERS: readonly FlowerDef[] = FLOWER_LIST;
 
 export function getFlower(id: string): FlowerDef | undefined {
   return FLOWERS.find((f) => f.id === id);

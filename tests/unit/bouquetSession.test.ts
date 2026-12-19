@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLOWERS, VASES, getFlower } from '../../src/game/items/flowerCatalog';
+import { FLOWERS, STEM_SIZES, VASES, getFlower, stemHeightCm } from '../../src/game/items/flowerCatalog';
 import { BouquetSession } from '../../src/game/session/bouquetSession';
 import { stemPose } from '../../src/game/worlds/workbench/stemLayout';
 
@@ -17,6 +17,23 @@ describe('BouquetSession', () => {
     expect(s.undo()).toBe(true);
     expect(s.undo()).toBe(false);
     expect(s.currentStems).toHaveLength(0);
+  });
+
+  it('remembers the height chosen for each stem, medium unless told otherwise', () => {
+    const s = new BouquetSession(VASES[0]!);
+    s.add(rose, 'short');
+    s.add(rose);
+    s.add(rose, 'tall');
+    expect(s.currentStems.map((x) => x.size)).toEqual(['short', 'medium', 'tall']);
+  });
+
+  it('makes every flower clearly different at each height', () => {
+    for (const f of FLOWERS) {
+      const [short, medium, tall] = STEM_SIZES.map((size) => stemHeightCm(f, size)) as [number, number, number];
+      expect(medium).toBe(f.heightCm);
+      expect(medium - short).toBeGreaterThan(5);
+      expect(tall - medium).toBeGreaterThan(5);
+    }
   });
 
   it('notifies listeners with fresh guidance', () => {

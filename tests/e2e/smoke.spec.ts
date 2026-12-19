@@ -10,10 +10,21 @@ test('the core loop runs: menu, arrange, finish, observe', async ({ page }) => {
 
   await page.getByTestId('start').click();
   await expect(state(page)).toHaveAttribute('data-state', 'arranging');
+  await page.getByTestId('category-showstopper').click();
   await page.getByTestId('add-rose').click();
+  await page.getByTestId('height-tall').click();
+  await page.getByTestId('category-greenery').click();
   await page.getByTestId('add-fern').click();
   await expect(page.locator('.guidance')).not.toBeEmpty();
   await expect(page.locator('.finishing-banner')).not.toBeVisible(); // hidden while arranging
+
+  await expect(page.locator('.turn-hint')).toBeVisible();
+  const box = (await page.locator('canvas').boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.5, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.locator('.turn-hint')).not.toBeVisible(); // the player knows how now
 
   await page.getByTestId('finish').click();
   await expect(state(page)).toHaveAttribute('data-state', 'finishing');

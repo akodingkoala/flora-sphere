@@ -9,7 +9,7 @@ simulation, asset upload, resize, input and UI cannot race renderer start-up.
 Each tick:
 
 1. **Fixed steps** (`FixedStepClock`, 60 Hz, at most 5 steps per frame, long frames clamped to 250 ms): `scenes.update(dt)`. Use this for anything that must be deterministic.
-2. **Presentation time** (real frame time, clamped by `presentationSeconds`): `animation.update`. Tweens use this so a 2.2 s spin lasts about 2.2 s even at low frame rates.
+2. **Presentation time** (real frame time, clamped by `presentationSeconds`): `animation.update`, `view.update` (drag and glide). Tweens use this so a 2.2 s spin lasts about 2.2 s even at low frame rates.
 3. **Render**, then feed the frame time to `QualityController`.
 
 Pause: `GameLoop.pause()` stops simulation but keeps rendering; `resume()` resets the time base so there is no catch-up jump. The page pauses and resumes on `visibilitychange`.

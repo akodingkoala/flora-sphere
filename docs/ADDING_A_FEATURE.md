@@ -10,7 +10,7 @@
 
 ## Examples
 
-**A new flower:** add a `FlowerDef` to `game/items/flowerCatalog.ts` (stable `id`, `nameKey`, role, shape, color, height), add `flower.<name>` to `en.json`, and add a model function to `game/worlds/workbench/plants` (register it in `plantLibrary.ts`; build it from `addStem`, `addLeaf`, `addBud`). The HUD, rules, tests and layout pick it up; `tests/unit/plants.test.ts` fails if the model is missing or too heavy. Run `npm run check`.
+**A new flower:** add a `FlowerDef` to `game/items/flowerList.ts` (stable `id`, `nameKey`, role, group, shape, medium height; short and tall are derived by `stemHeightCm`), add `flower.<name>` to `en.json`, and add a model in `game/worlds/workbench/plants`, registered in `plantLibrary.ts`. Its menu picture is taken from the model automatically. Start from something similar: leafy branches are one line in `branches.ts`, big leaves one entry in `bigLeaves.ts`; everything else combines petals (`petals.ts`) with stems, sprays and spikes (`growth.ts`). Keep it under 10,000 triangles and centered on `x = z = 0`, growing up from `y = 0`. The plant tests check every flower at every height and variant.
 
 **A new guidance tip:** add the code to `GUIDANCE_CODES` and logic in `evaluateGuidance` with a test, then add `guidance.<code>` to `en.json`. The locale completeness test fails until the text exists.
 

@@ -9,7 +9,7 @@ The UI is game-styled DOM layered over the canvas (`#ui-root`), not a website: w
 | --- | --- | --- |
 | Loading | `screens/loadingScreen.ts` | Progress while the renderer and assets start |
 | Main menu | `screens/mainMenu.ts` | One primary action (Start arranging), Settings secondary |
-| HUD | `screens/hud.ts` | Stem counts, one guidance message, flower picker, Undo, Finish |
+| HUD | `screens/hud.ts`, `components/flowerPanel.ts` | Three category buttons (Showstoppers, Greenery, Fillers) that open a panel of flower pictures at the right, one guidance message, height chooser (short, medium, tall; applies to flowers added next), Undo, Finish, and a drag hint until the player first turns the bouquet |
 | Observe | `screens/observeScreen.ts` | Result: Keep arranging (primary) or Start over |
 | Settings (modal) | `screens/settingsPanel.ts` | Language, picture quality, reduce motion |
 | Error | `screens/errorScreen.ts` | Graphics unavailable, picture paused, generic; always offers Try again |
@@ -40,9 +40,11 @@ Targets are at least 48 px tall. Transitions are 200 ms and disabled by `prefers
 ## Layout and accessibility
 
 - Safe-area insets padding on `#ui-root`; guidance at the top and controls at the bottom so the vase stays visible.
-- Below 720 px wide the flower picker becomes one swipeable row.
+- The flower panel takes a column at the right; the camera glides the vase into the space left over (`CameraRig.setCovered`). Below 720 px wide the panel takes half the screen and the height and Finish controls keep the full width below it. Escape, Close or the category button closes it, and it closes by itself while finishing.
+- Pictures come from the 3D models (`plantPortraits.ts`), taken while the loading screen shows. Each picture is the variant the player gets next, so its color changes after a flower is added.
+- On landscape screens 900 px and wider, the "Your bouquet is ready" card sits at the side so it never covers the bouquet.
 - The canvas has `role="img"` and a translated label. Guidance and the finishing message use `role="status"`; errors use `role="alert"`; the settings dialog uses `aria-modal` and `aria-labelledby`.
-- Color is never the only signal: roles are named in text next to the color swatches.
+- Color is never the only signal: categories and flowers are always named in text. The stem count is not shown but is announced to screen readers.
 - Not yet verified: screen-reader walkthroughs, controller input, text scaling beyond browser zoom, contrast audit.
 
 ## Player-readable output

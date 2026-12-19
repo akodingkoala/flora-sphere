@@ -8,8 +8,7 @@ Design source of truth: [docs/game-design/mechanics-and-core-loop.md](docs/game-
 
 ## Status
 
-Architecture scaffold plus a small playable bootstrap: a Three.js workbench scene, a flower picker with
-detailed stems, live guidance, and the finish loop (finish bouquet, "adding flower food" spin, observe).
+Architecture scaffold plus a small playable bootstrap: a Three.js workbench scene, over 100 detailed flowers and greens to pick from pictures, live guidance, and the finish loop (finish bouquet, "adding flower food" spin, observe).
 The flowers are modeled in code (`src/game/worlds/workbench/plants`); the room and vases are still simple placeholders. There is no backend, no analytics and no onboarding yet.
 
 ## Quick start
