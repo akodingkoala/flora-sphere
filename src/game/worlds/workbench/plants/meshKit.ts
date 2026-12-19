@@ -122,6 +122,7 @@ export class MeshBuilder {
     g.setIndex(this.indices);
     g.computeVertexNormals();
     g.computeBoundingSphere();
+    g.computeBoundingBox();
     return g;
   }
 }

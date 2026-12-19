@@ -2,8 +2,8 @@ import * as THREE from 'three/webgpu';
 import type { SceneDefinition } from '../../../engine/scene/sceneManager';
 import type { QualityProfile } from '../../../engine/quality/profiles';
 import type { Stem } from '../../session/bouquetSession';
-import type { VaseDef } from '../../items/flowerCatalog';
-import { PLANT_VARIANTS, PlantLibrary } from './plants/plantLibrary';
+import { stemHeightCm, type VaseDef } from '../../items/flowerCatalog';
+import { PLANT_VARIANTS, plantLengthM, PlantLibrary } from './plants/plantLibrary';
 import { stemPose } from './stemLayout';
 
 const BASE_VASE_HEIGHT_CM = 22;
@@ -24,6 +24,9 @@ export class WorkbenchWorld implements SceneDefinition {
   private readonly keyLight = new THREE.DirectionalLight(0xfff1d6, 2.2);
   private readonly plants = new PlantLibrary();
   private swayTime = 0;
+  private turn = 0;
+  private spin = 0;
+  private top = 0;
   private reducedMotion = false;
 
   constructor() {
@@ -80,18 +83,31 @@ export class WorkbenchWorld implements SceneDefinition {
 
   /** Progress 0..1 of the finishing spin; one full turn. */
   setSpin(progress: number): void {
-    this.spinPivot.rotation.y = progress * Math.PI * 2;
+    this.spin = progress * Math.PI * 2;
+    this.spinPivot.rotation.y = this.turn + this.spin;
+  }
+
+  /** How far the player has turned the vase, in radians. The finishing spin starts from here. */
+  setTurn(radians: number): void {
+    this.turn = radians;
+    this.spinPivot.rotation.y = this.turn + this.spin;
+  }
+
+  /** Height of the tallest bloom above the table, in meters, so the camera can keep it in view. */
+  get bouquetTopM(): number {
+    return this.bouquetRoot.position.y + this.top;
   }
 
   syncStems(stems: readonly Stem[]): void {
     this.bouquetRoot.clear();
+    this.top = 0;
     const grown = new Map<string, number>();
     stems.forEach((stem, index) => {
       const pose = stemPose(index);
       // The nth stem of a flower uses its nth variant, so e.g. four tulips come in four colors.
       const nth = grown.get(stem.flower.id) ?? 0;
       grown.set(stem.flower.id, nth + 1);
-      const lengthM = Math.max(0.12, (stem.flower.heightCm / 100) * 0.55);
+      const lengthM = plantLengthM(stemHeightCm(stem.flower, stem.size));
       const plant = new THREE.Mesh(this.plants.geometry(stem.flower.id, lengthM, nth % PLANT_VARIANTS), this.plants.material);
       plant.rotation.y = pose.yaw;
       plant.castShadow = true;
@@ -102,6 +118,8 @@ export class WorkbenchWorld implements SceneDefinition {
       group.rotation.set(pose.tiltX, 0, pose.tiltZ);
       group.add(plant);
       this.bouquetRoot.add(group);
+      const plantTop = plant.geometry.boundingBox?.max.y ?? lengthM;
+      this.top = Math.max(this.top, group.position.y + plantTop * Math.cos(Math.hypot(pose.tiltX, pose.tiltZ)));
     });
   }
 

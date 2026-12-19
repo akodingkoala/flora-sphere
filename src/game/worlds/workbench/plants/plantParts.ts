@@ -9,6 +9,12 @@ export const OUTLINES = {
   ovate: curve([0, 0.06], [0.1, 0.6], [0.35, 1], [0.65, 0.72], [0.85, 0.26], [0.95, 0.06], [1, 0]),
   /** Nearly a circle with a soft point, like silver dollar eucalyptus. */
   coin: curve([0, 0.08], [0.1, 0.62], [0.3, 0.95], [0.5, 1], [0.72, 0.84], [0.9, 0.48], [1, 0.04]),
+  /** Widest past the middle, like pittosporum. */
+  spoon: curve([0, 0.1], [0.3, 0.42], [0.62, 1], [0.82, 0.86], [0.94, 0.44], [1, 0]),
+  /** Long and even with a soft point, like ruscus. */
+  lance: curve([0, 0.08], [0.15, 0.58], [0.4, 1], [0.65, 0.84], [0.88, 0.34], [1, 0]),
+  /** Wide shoulders for heart-shaped leaves; use it with `lobe`. */
+  heart: curve([0, 0.62], [0.14, 0.94], [0.3, 1], [0.6, 0.72], [0.85, 0.28], [1, 0]),
   /** Narrow sliver. */
   needle: curve([0, 0.4], [0.35, 1], [0.7, 0.7], [1, 0]),
 } as const;
@@ -32,11 +38,15 @@ export interface LeafOptions {
   vein?: number;
   across?: number;
   along?: number;
+  /** Pushes the base edges back past the stalk, making a heart shape (0 = none). */
+  lobe?: number;
+  /** Replaces the plain color, for spotted and two-tone leaves. */
+  paint?: (u: number, v: number) => THREE.Color;
 }
 
 /** A leaf that starts at the frame's origin, grows along +Y and arches over toward +Z. */
 export function addLeaf(b: MeshBuilder, o: LeafOptions): void {
-  const { length, width, outline, color, bend = 0.5, fold = 0.25, teeth = 0, ripple = 0, vein = 1, across = 4, along = 10 } = o;
+  const { length, width, outline, color, bend = 0.5, fold = 0.25, teeth = 0, ripple = 0, vein = 1, across = 4, along = 10, lobe = 0, paint } = o;
   const edge = o.edgeColor ?? shade(color, 1.18);
   b.sheet(
     across,
@@ -45,14 +55,14 @@ export function addLeaf(b: MeshBuilder, o: LeafOptions): void {
       const atEdge = Math.abs(u) > 0.99;
       const tooth = atEdge && teeth > 0 && j % 2 === 1 ? teeth * Math.min(1, outline(v) * 1.6) : 0;
       const half = (width / 2) * (outline(v) + tooth);
-      const s = v * length + tooth * width * 0.25;
+      const s = v * length + tooth * width * 0.25 - lobe * length * Math.sin(Math.PI * Math.min(1, Math.abs(u) * 0.85)) * (1 - v) ** 3;
       // Walk along an arc so the leaf keeps its length however much it bends.
       const along1 = bend === 0 ? s : (Math.sin((s / length) * bend) * length) / bend;
       const out = bend === 0 ? 0 : ((1 - Math.cos((s / length) * bend)) * length) / bend;
       const lift = -Math.abs(u) * half * fold + Math.sin(v * 13 + u * 2) * ripple * width * u * u;
       const angle = v * bend;
       const p = new THREE.Vector3(u * half, along1 - Math.sin(angle) * lift, out + Math.cos(angle) * lift);
-      return { p, c: mixColor(color, edge, u * u * 0.5 + v * 0.4) };
+      return { p, c: paint ? paint(u, v) : mixColor(color, edge, u * u * 0.5 + v * 0.4) };
     },
     { frame: o.frame, vein },
   );

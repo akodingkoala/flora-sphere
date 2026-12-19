@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import en from '../../src/i18n/locales/en.json';
 import { I18n, PSEUDO_LOCALE } from '../../src/i18n/i18nService';
 import { parseMessage } from '../../src/i18n/messageFormat';
-import { FLOWERS, VASES } from '../../src/game/items/flowerCatalog';
+import { FLOWER_GROUPS, FLOWERS, VASES } from '../../src/game/items/flowerCatalog';
 import { GUIDANCE_CODES, ROLES } from '../../src/game/rules/bouquetRules';
 import { QUALITY_CHOICES } from '../../src/shared/saveSchema';
 
@@ -18,6 +18,7 @@ describe('English messages', () => {
     const needed = [
       ...GUIDANCE_CODES.map((c) => `guidance.${c}`),
       ...ROLES.map((r) => `role.${r}`),
+      ...FLOWER_GROUPS.map((g) => `group.${g}`),
       ...FLOWERS.map((f) => f.nameKey),
       ...VASES.map((v) => v.nameKey),
       ...QUALITY_CHOICES.map((q) => `settings.quality.${q}`),
@@ -29,7 +30,7 @@ describe('English messages', () => {
   });
 
   it('player-facing text never leaks developer wording', () => {
-    const banned = /(exception|stack ?trace|undefined|null\b|NaN|TODO|lorem|0x[0-9a-f]+|\bHTTP\b|\b[45]\d\d\b)/i;
+    const banned = /(exception|stack ?trace|undefined|null\b|\bNaN\b|TODO|lorem|0x[0-9a-f]+|\bHTTP\b|\b[45]\d\d\b)/i;
     const offenders = keys.filter((k) => banned.test(messages[k] as string));
     expect(offenders).toEqual([]);
   });

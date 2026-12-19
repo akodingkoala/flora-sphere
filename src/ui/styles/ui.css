@@ -20,6 +20,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper-
 
 #game-root { position: fixed; inset: 0; }
 #game-root canvas { display: block; width: 100%; height: 100%; }
+.draggable-view { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.draggable-view.dragging { cursor: grabbing; }
 #ui-root { position: fixed; inset: 0; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 
 .screen { position: absolute; inset: 0; display: flex; flex-direction: column; pointer-events: none; animation: screen-in var(--ease) both; }
@@ -51,18 +53,46 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper-
 .help { margin: 0; font-size: 0.9rem; color: var(--ink-soft); }
 .help.warn { color: var(--rose-deep); }
 
-/* HUD */
-.screen-hud { justify-content: space-between; padding: 12px; gap: 12px; }
-.hud-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.hud-head { display: flex; flex-direction: column; gap: 8px; align-items: center; }
-.hud-head .hud-top { align-self: stretch; }
-.hud-bottom { display: flex; flex-direction: column; gap: 8px; align-items: center; }
-.chip { background: var(--paper); border-radius: 99px; padding: 6px 12px; font-size: 0.9rem; box-shadow: var(--shadow); }
-.chip-showstopper { border-inline-start: 6px solid var(--rose); }
-.chip-greenery { border-inline-start: 6px solid var(--leaf); }
-.chip-filler { border-inline-start: 6px solid #8a6fc0; }
+/* HUD: categories on top, pictures at the right, height and actions at the bottom. The free area keeps the vase. */
+.screen-hud { display: grid; grid-template: 'top top' auto 'message panel' auto 'space panel' minmax(0, 1fr) 'bottom panel' auto / minmax(0, 1fr) auto; gap: 10px 12px; padding: 12px; }
+.hud-top { grid-area: top; display: flex; gap: 8px; align-items: center; }
+.categories { display: flex; gap: 8px; margin-inline: auto; }
+.hud-message { grid-area: message; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.hud-bottom { grid-area: bottom; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.hud-controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
+/* Only the controls catch the pointer, so a drag can start anywhere else, even on a message. */
+.hud-top, .hud-message, .hud-bottom { pointer-events: none; }
+.hud-top .btn, .hud-bottom .btn { pointer-events: auto; }
+.btn.category-btn { border-block-end-width: 4px; }
+.btn.category-showstopper { border-block-end-color: var(--rose); }
+.btn.category-greenery { border-block-end-color: var(--leaf); }
+.btn.category-filler { border-block-end-color: #8a6fc0; }
+.btn.category-btn[aria-expanded='true'] { background: var(--ink); color: #fff; }
+
+/* Flower panel */
+.flower-panel { grid-area: panel; inline-size: 364px; min-block-size: 0; display: flex; flex-direction: column; background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; animation: panel-in var(--ease) both; }
+@keyframes panel-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+[dir='rtl'] .flower-panel { animation-name: screen-in; }
+.flower-panel-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 6px 16px; }
+.flower-panel-title { margin: 0; font-size: 1.15rem; }
+/* A fixed height of zero that grows: the list scrolls inside the panel instead of stretching the screen. */
+.flower-list { flex: 1 1 0; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 12px 14px; scrollbar-width: thin; }
+.flower-group { margin: 14px 4px 8px; font-size: 0.95rem; color: var(--ink-soft); }
+.flower-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.btn.flower-card { flex-direction: column; justify-content: flex-start; gap: 4px; min-inline-size: 0; padding: 4px 4px 7px; box-shadow: none; }
+.flower-card .btn-label { font-size: 0.77rem; line-height: 1.2; overflow-wrap: break-word; hyphens: auto; max-inline-size: 100%; }
+.flower-picture, .flower-picture canvas { display: block; inline-size: 100%; }
+.flower-picture { aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #f6ecdf; }
+.sr-only { position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Height: one pill with three choices; the chosen one is filled in */
+.height-picker { display: flex; align-items: center; gap: 4px; padding: 4px; padding-inline-start: 14px; background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); }
+.height-label { margin-inline-end: 6px; font-size: 0.9rem; color: var(--ink-soft); }
+.height-picker .btn { min-block-size: 44px; padding-inline: 14px; background: transparent; }
+.height-picker .btn:hover:not(:disabled) { transform: none; background: var(--paper-deep); }
+.height-picker .btn[aria-pressed='true'] { background: #46704a; border-color: #46704a; color: #fff; }
+.turn-hint { margin: 0; padding: 4px 12px; border-radius: 99px; background: rgba(251, 243, 230, 0.85); color: var(--ink); font-size: 0.9rem; }
 .guidance { margin: 0; max-inline-size: min(560px, 94vw); background: var(--paper); border-radius: var(--radius); padding: 12px 16px; box-shadow: var(--shadow); text-align: center; line-height: 1.4; }
-.picker { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-inline-size: min(760px, 96vw); }
 .hud-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .finishing-banner { display: flex; gap: 10px; align-items: center; background: var(--paper); border-radius: 99px; padding: 8px 16px; box-shadow: var(--shadow); }
 .screen-observe { justify-content: flex-end; align-items: center; padding: 16px; }
@@ -79,15 +109,25 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper-
 .btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
 .btn[aria-pressed='true'] { border-color: var(--leaf); }
 .btn[data-busy='true'] { cursor: progress; opacity: 0.85; }
-.flower-btn { flex-direction: row; padding-block: 6px; }
-.swatch { inline-size: 18px; block-size: 18px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.8); box-shadow: 0 0 0 1px rgba(74, 59, 50, 0.25); }
-.role-tag { font-size: 0.72rem; font-weight: 500; color: var(--ink-soft); }
 
-/* Narrow screens: one swipeable row of flowers keeps the vase visible */
+/* Phones: the panel takes the right half, and the controls keep the full width below it */
 @media (max-width: 720px) {
-  .picker { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; inline-size: 100%; max-inline-size: 100%; scroll-snap-type: x proximity; scrollbar-width: thin; padding-block: 4px 6px; }
-  .flower-btn { flex: 0 0 auto; scroll-snap-align: start; }
-  .guidance { font-size: 0.92rem; padding: 10px 14px; }
+  .screen-hud { grid-template: 'top top' auto 'message message' auto 'space panel' minmax(0, 1fr) 'bottom bottom' auto / minmax(0, 1fr) auto; padding: 8px; gap: 8px; }
+  .hud-top, .categories { gap: 4px; }
+  .hud-top .btn { padding-inline: 9px; font-size: 0.9rem; }
+  .flower-panel { inline-size: 51vw; }
+  .flower-panel-head { padding-inline-start: 12px; }
+  .flower-panel-head .btn { padding-inline: 10px; font-size: 0.9rem; }
+  .flower-list { padding-inline: 8px; }
+  .flower-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+  .guidance { font-size: 0.92rem; padding: 8px 14px; }
+  .hud-controls { gap: 8px; }
+}
+
+/* Wide screens: the "your bouquet is ready" card sits at the side so it covers nothing */
+@media (min-width: 900px) and (orientation: landscape) {
+  .screen-observe { justify-content: center; align-items: flex-end; }
+  .screen-observe .panel { inline-size: 300px; }
 }
 
 /* Developer diagnostics (only with ?debug=1) */

@@ -9,6 +9,13 @@ https://www.steviestorck.com/blog/2022/5/4/a-modern-guide-to-floral-arranging
 
 https://christinecovinoblog.com/how-to-arrange-bouquets-like-a-pro-tips/
 
+and also some websites which taught me about soem new fillers and greens I didn't know the names of:
+https://www.bloomsbythebox.com/secondary-usage/?srsltid=AY6E963-jfi921owi91vhx7SuztL7yjDpS-yQxpA0xATcyDQ2Vzj8_ZL
+
+https://flowermoxie.com/collections/green-flowers-foliage?srsltid=AY6E963p9kUOHvetRSfixzSIkHXFmQB5dRvUCfpcAmdoPdZW5sSxwyt9
+
+
+
 Design source of truth: [docs/game-design/mechanics-and-core-loop.md](docs/game-design/mechanics-and-core-loop.md).
 
 

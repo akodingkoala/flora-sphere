@@ -1,8 +1,17 @@
 import * as THREE from 'three/webgpu';
 import { abs, attribute, float, fract, mix, smoothstep, vertexColor } from 'three/tsl';
+import { BIG_LEAF_BUILDERS } from './bigLeaves';
+import { LEAFY_BUILDERS } from './branches';
+import * as feathery from './feathery';
+import * as open from './focalOpen';
+import * as round from './focalRound';
 import { buildBabyBreath, buildEucalyptus, buildFern, buildLavender } from './foliage';
+import * as line from './lineFlowers';
 import { MeshBuilder } from './meshKit';
+import * as secondary from './secondary';
+import * as more from './secondaryMore';
 import { buildDahlia, buildRose, buildTulip } from './showstoppers';
+import * as texture from './texture';
 
 type PlantBuilder = (b: MeshBuilder, lengthM: number, variant: number) => void;
 
@@ -11,14 +20,93 @@ const BUILDERS: Readonly<Record<string, PlantBuilder>> = {
   rose: buildRose,
   tulip: buildTulip,
   dahlia: buildDahlia,
+  'garden-rose': round.buildGardenRose,
+  carnation: round.buildCarnation,
+  chrysanthemum: round.buildChrysanthemum,
+  'spider-mum': round.buildSpiderMum,
+  marigold: round.buildMarigold,
+  scabiosa: round.buildScabiosa,
+  pincushion: round.buildPincushion,
+  hydrangea: round.buildHydrangea,
+  strawflower: round.buildStrawflower,
+  anemone: open.buildAnemone,
+  gerbera: open.buildGerbera,
+  sunflower: open.buildSunflower,
+  poppy: open.buildPoppy,
+  coneflower: open.buildConeflower,
+  calla: open.buildCalla,
+  lily: open.buildLily,
+  anthurium: open.buildAnthurium,
+  freesia: open.buildFreesia,
+  'butterfly-ranunculus': open.buildButterflyRanunculus,
   lavender: buildLavender,
   'baby-breath': buildBabyBreath,
   eucalyptus: buildEucalyptus,
   fern: buildFern,
+  snapdragon: line.buildSnapdragon,
+  delphinium: line.buildDelphinium,
+  larkspur: line.buildLarkspur,
+  gladiolus: line.buildGladiolus,
+  liatris: line.buildLiatris,
+  stock: line.buildStock,
+  'bells-of-ireland': line.buildBellsOfIreland,
+  foxglove: line.buildFoxglove,
+  lupine: line.buildLupine,
+  amaranth: line.buildAmaranth,
+  'spray-rose': secondary.buildSprayRose,
+  'sweetheart-rose': secondary.buildSweetheartRose,
+  ranunculus: secondary.buildRanunculus,
+  lisianthus: secondary.buildLisianthus,
+  'mini-carnation': secondary.buildMiniCarnation,
+  'pompon-mum': secondary.buildPomponMum,
+  'cushion-mum': secondary.buildCushionMum,
+  'cremon-mum': secondary.buildCremonMum,
+  'mini-gerbera': secondary.buildMiniGerbera,
+  zinnia: secondary.buildZinnia,
+  'mini-hydrangea': secondary.buildMiniHydrangea,
+  agapanthus: secondary.buildAgapanthus,
+  'green-trick': secondary.buildGreenTrick,
+  stephanotis: secondary.buildStephanotis,
+  boronia: secondary.buildBoronia,
+  alstroemeria: more.buildAlstroemeria,
+  aster: more.buildAster,
+  'monte-casino': more.buildMonteCasino,
+  kale: more.buildKale,
+  cymbidium: more.buildCymbidium,
+  'sword-fern': feathery.buildSwordFern,
+  'leatherleaf-fern': feathery.buildLeatherleaf,
+  'plumosa-fern': feathery.buildPlumosa,
+  'sprengeri-fern': feathery.buildSprengeri,
+  'tree-fern': feathery.buildTreeFern,
+  pine: feathery.buildPine,
+  cypress: feathery.buildCypress,
+  cedar: feathery.buildCedar,
+  'robellini-palm': feathery.buildRobelliniPalm,
+  'fishtail-palm': feathery.buildFishtailPalm,
+  'accordion-palm': feathery.buildAccordionPalm,
+  'bear-grass': feathery.buildBearGrass,
+  'lily-grass': feathery.buildLilyGrass,
+  hypericum: texture.buildHypericum,
+  'privet-berry': texture.buildPrivetBerry,
+  'doll-cluster-eucalyptus': texture.buildDollCluster,
+  bupleurum: texture.buildBupleurum,
+  pennycress: texture.buildPennycress,
+  rumex: texture.buildRumex,
+  'hanging-amaranthus': texture.buildHangingAmaranthus,
+  'scabiosa-pod': texture.buildScabiosaPod,
+  'kangaroo-paw': texture.buildKangarooPaw,
+  smilax: texture.buildSmilax,
+  schefflera: texture.buildSchefflera,
+  succulent: texture.buildSucculent,
+  ...LEAFY_BUILDERS,
+  ...BIG_LEAF_BUILDERS,
 };
 
 /** Each plant grows in this many slightly different forms, so a bouquet never looks copy-pasted. */
 export const PLANT_VARIANTS = 4;
+
+/** How long a stem is drawn, from the part hidden in the vase to the bloom. Shorter than life, because stems are cut to fit. */
+export const plantLengthM = (heightCm: number) => (heightCm / 100) * 0.55;
 
 /** Builds one plant from its root at y = 0 up to about `lengthM`. */
 export function buildPlantGeometry(flowerId: string, lengthM: number, variant: number): THREE.BufferGeometry {
@@ -45,13 +133,13 @@ export function createPlantMaterial(): THREE.MeshStandardNodeMaterial {
   return material;
 }
 
-/** Caches plant shapes: each flower variant is built once, then shared by every stem that uses it. */
+/** Caches plant shapes: each flower variant and height is built once, then shared by every stem that uses it. */
 export class PlantLibrary {
   readonly material = createPlantMaterial();
   private readonly geometries = new Map<string, THREE.BufferGeometry>();
 
   geometry(flowerId: string, lengthM: number, variant: number): THREE.BufferGeometry {
-    const key = `${flowerId}:${variant}`;
+    const key = `${flowerId}:${variant}:${lengthM.toFixed(3)}`;
     let g = this.geometries.get(key);
     if (!g) {
       g = buildPlantGeometry(flowerId, lengthM, variant);

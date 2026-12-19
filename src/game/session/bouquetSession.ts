@@ -1,11 +1,12 @@
 import { EventBus } from '../../engine/events/eventBus';
 import { evaluateGuidance, type GuidanceCode } from '../rules/bouquetRules';
-import type { FlowerDef, VaseDef } from '../items/flowerCatalog';
+import { stemHeightCm, type FlowerDef, type StemSize, type VaseDef } from '../items/flowerCatalog';
 
 export interface Stem {
   /** Unique within the session. */
   id: number;
   flower: FlowerDef;
+  size: StemSize;
 }
 
 export interface SessionEvents extends Record<string, unknown> {
@@ -32,7 +33,7 @@ export class BouquetSession {
   }
 
   get guidance(): GuidanceCode[] {
-    return evaluateGuidance(this.stems.map((s) => ({ role: s.flower.role, heightCm: s.flower.heightCm })), this.vase.heightCm);
+    return evaluateGuidance(this.stems.map((s) => ({ role: s.flower.role, heightCm: stemHeightCm(s.flower, s.size) })), this.vase.heightCm);
   }
 
   setVase(vase: VaseDef): void {
@@ -40,8 +41,8 @@ export class BouquetSession {
     this.notify();
   }
 
-  add(flower: FlowerDef): Stem {
-    const stem: Stem = { id: this.nextId++, flower };
+  add(flower: FlowerDef, size: StemSize = 'medium'): Stem {
+    const stem: Stem = { id: this.nextId++, flower, size };
     this.stems = [...this.stems, stem];
     this.notify();
     return stem;

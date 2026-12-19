@@ -1,10 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { alongFrame, createRng, curve, growFrame, mixColor, shade, towardTip, vary, type MeshBuilder, type Rng } from './meshKit';
+import { addCupBloom, hex, TAU, V } from './petals';
 import { addBud, addLeaf, addStem, OUTLINES, sideFrame } from './plantParts';
 
-const hex = (value: number) => new THREE.Color(value);
-const TAU = Math.PI * 2;
-const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 // --- Tulip: smooth closed egg of overlapping petals, slim stem, broad folded blades -----------
 
@@ -49,6 +47,8 @@ export function buildTulip(b: MeshBuilder, length: number, variant: number): voi
     }
   }
 
+  // Leaves grow with the stem, so they never cover the bloom of a short tulip.
+  const growth = length / 0.22;
   const leaf = hex(0x6fae5c);
   const leaves = [
     { yaw: 0.4, lean: 0.2, length: 0.17, bend: 0.35 },
@@ -58,9 +58,9 @@ export function buildTulip(b: MeshBuilder, length: number, variant: number): voi
   for (const l of leaves) {
     const yaw = l.yaw + vary(rng, 0, 0.6);
     addLeaf(b, {
-      frame: growFrame(V(0, 0.035, 0), yaw, l.lean),
-      length: l.length,
-      width: l.length * 0.3,
+      frame: growFrame(V(0, 0.035 * growth, 0), yaw, l.lean),
+      length: l.length * growth,
+      width: l.length * 0.3 * Math.min(1, growth),
       outline: OUTLINES.blade,
       color: leaf,
       edgeColor: hex(0x93cb7a),
@@ -75,65 +75,23 @@ export function buildTulip(b: MeshBuilder, length: number, variant: number): voi
 
 // --- Rose: spiral heart inside cupped petals whose rims roll outward --------------------------
 
-const ROSE_CUP = curve([0, 0.14], [0.12, 0.42], [0.35, 0.7], [0.65, 0.87], [0.86, 0.98], [1, 1.08]);
-const ROSE_RISE = curve([0, 0], [0.12, 0.08], [0.35, 0.36], [0.65, 0.73], [0.86, 0.96], [1, 1]);
-const ROSE_PETAL = curve([0, 0.6], [0.3, 1], [0.72, 1.02], [0.88, 0.86], [0.96, 0.56], [1, 0]);
-
 export function buildRose(b: MeshBuilder, length: number, variant: number): void {
   const rng = createRng(200 + variant);
   const green = hex(0x4d7a35);
   const path = addStem(b, [V(0, 0, 0), V(vary(rng, 0, 0.008), length * 0.45, vary(rng, 0, 0.006)), V(0, length, 0)], 0.0032, 0.0028, hex(0x7d8a45), green, 7);
   const frame = alongFrame(V(0, length, 0), path.getTangentAt(1), rng() * TAU);
-  const height = 0.058;
-  const width = 0.041;
-  const deep = hex(0x5e0410);
-  const red = hex(0xc8102a);
-  const rim = hex(0xd21a2c);
-
-  // The heart: one long petal rolled into a spiral.
-  const turns = 2.6;
-  b.sheet(
-    44,
-    4,
-    (u, v) => {
-      const t = (u + 1) / 2;
-      const r = width * (0.05 + 0.33 * t) * (0.75 + 0.25 * v);
-      const angle = t * turns * TAU;
-      const y = height * (0.35 + v * (0.6 + 0.04 * Math.sin(angle * 1.5)) - 0.05 * (1 - t));
-      return { p: V(Math.sin(angle) * r, y, Math.cos(angle) * r), c: mixColor(deep, red, v * v * 0.95) };
-    },
-    { frame },
-  );
-
-  const layers = [
-    { count: 3, radius: 0.46, top: 1.0, curl: 0.02, half: 1.15 },
-    { count: 4, radius: 0.6, top: 1.02, curl: 0.05, half: 1.0 },
-    { count: 5, radius: 0.77, top: 1.0, curl: 0.1, half: 0.9 },
-    { count: 5, radius: 0.95, top: 0.95, curl: 0.19, half: 0.9 },
-  ];
-  layers.forEach((layer, index) => {
-    const offset = rng() * TAU;
-    for (let k = 0; k < layer.count; k++) {
-      const center = offset + (k / layer.count) * TAU + vary(rng, 0, 0.1);
-      const top = height * layer.top * vary(rng, 1, 0.035);
-      const wave = rng() * TAU;
-      const outer = index / (layers.length - 1);
-      b.sheet(
-        8,
-        12,
-        (u, row) => {
-          const v = towardTip(row);
-          const angle = center + u * layer.half * ROSE_PETAL(v);
-          const roll = Math.max(0, (v - 0.72) / 0.28) ** 2;
-          // One edge sits outside its neighbor and the other inside, so petals overlap like shingles.
-          const r = width * layer.radius * (ROSE_CUP(v) + u * 0.045) + width * layer.curl * roll * (1 + 0.25 * Math.sin(wave + u * 3));
-          const y = top * ROSE_RISE(v) - top * layer.curl * 0.5 * roll - top * 0.07 * u * u * v + top * 0.025 * Math.sin(wave + u * 4) * v ** 4;
-          const light = Math.min(1, 0.2 + v * (0.5 + outer * 0.3) + outer * 0.45 - 0.2 * u ** 4);
-          return { p: V(Math.sin(angle) * r, y, Math.cos(angle) * r), c: mixColor(mixColor(deep, red, light), rim, roll * 0.8) };
-        },
-        { frame },
-      );
-    }
+  addCupBloom(b, rng, frame, {
+    height: 0.058,
+    width: 0.041,
+    deep: hex(0x5e0410),
+    color: hex(0xc8102a),
+    rim: hex(0xd21a2c),
+    layers: [
+      { count: 3, radius: 0.46, top: 1.0, curl: 0.02, half: 1.15 },
+      { count: 4, radius: 0.6, top: 1.02, curl: 0.05, half: 1.0 },
+      { count: 5, radius: 0.77, top: 1.0, curl: 0.1, half: 0.9 },
+      { count: 5, radius: 0.95, top: 0.95, curl: 0.19, half: 0.9 },
+    ],
   });
 
   // Green cup and five pointed sepals under the bloom.
@@ -150,17 +108,17 @@ export function buildRose(b: MeshBuilder, length: number, variant: number): void
   }
 }
 
-function addRoseSprig(b: MeshBuilder, rng: Rng, path: THREE.CatmullRomCurve3, t: number, roll: number, leaflets: number): void {
+export function addRoseSprig(b: MeshBuilder, rng: Rng, path: THREE.CatmullRomCurve3, t: number, roll: number, leaflets: number, scale = 1): void {
   const frame = sideFrame(path, t, roll, 1.0);
-  const reach = leaflets > 1 ? 0.028 : 0.012;
+  const reach = (leaflets > 1 ? 0.028 : 0.012) * scale;
   const twig = addStem(b, [path.getPointAt(t), V(0, reach * 0.5, 0.001).applyMatrix4(frame), V(0, reach, 0).applyMatrix4(frame)], 0.0012, 0.0009, hex(0x5c7a3c), hex(0x5c7a3c), 5, 3);
   const color = hex(0x3f7534);
   const leaf = (at: number, side: number, size: number) =>
     addLeaf(b, { frame: sideFrame(twig, at, 0, 0).multiply(new THREE.Matrix4().makeRotationZ(side)).multiply(new THREE.Matrix4().makeRotationX(vary(rng, 0.1, 0.15))), length: size, width: size * 0.66, outline: OUTLINES.ovate, color: shade(color, vary(rng, 1, 0.12)), bend: vary(rng, 0.5, 0.2), fold: 0.3, teeth: 0.11, across: 4, along: 18 });
-  leaf(1, 0, 0.042);
+  leaf(1, 0, 0.042 * scale);
   if (leaflets > 1) {
-    leaf(0.6, 1.15, 0.032);
-    leaf(0.55, -1.15, 0.032);
+    leaf(0.6, 1.15, 0.032 * scale);
+    leaf(0.55, -1.15, 0.032 * scale);
   }
 }
 

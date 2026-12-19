@@ -18,6 +18,7 @@ import { FixedStepClock, GameLoop, presentationSeconds } from '../engine/time/ga
 import { FLOWERS, VASES } from '../game/items/flowerCatalog';
 import { BouquetSession } from '../game/session/bouquetSession';
 import { GameStateMachine } from '../game/states/gameStateMachine';
+import { PlantPortraits } from '../game/worlds/workbench/plants/plantPortraits';
 import { WorkbenchWorld } from '../game/worlds/workbench/workbenchWorld';
 import { applyDocumentLocale, I18n, PSEUDO_LOCALE } from '../i18n/i18nService';
 import { SaveStore } from '../persistence/saveStore';
@@ -29,6 +30,7 @@ import { createLoadingScreen } from '../ui/screens/loadingScreen';
 import { createMainMenu } from '../ui/screens/mainMenu';
 import { createObserveScreen } from '../ui/screens/observeScreen';
 import { createSettingsPanel } from '../ui/screens/settingsPanel';
+import { createViewControls } from './viewControls';
 
 const FINISH_SPIN_MS = 2200;
 
@@ -134,7 +136,9 @@ export async function bootstrap(doc: Document): Promise<void> {
   const world = new WorkbenchWorld();
   const scenes = new SceneManager();
   scenes.register(world);
+  const view = createViewControls(input, world, rig, { onTurned: () => hud.hideTurnHint(), coveredPx: () => hud.coveredPx() });
   const applyMotionPreference = () => {
+    view.orbit.setReducedMotion(reducedMotion());
     animation.setReducedMotion(reducedMotion());
     world.setReducedMotion(reducedMotion());
   };
@@ -156,9 +160,11 @@ export async function bootstrap(doc: Document): Promise<void> {
   new ResizeObserver(resize).observe(gameRoot);
   applyQuality();
 
-  // --- assets (the first bootstrap draws everything from code) ---------------
+  // --- assets (everything is drawn from code, including the menu's pictures of each flower) ---
+  const portraits = new PlantPortraits(surface);
   try {
-    await assets.load(ASSET_MANIFEST.filter((a) => a.preload), (p) => loading.setProgress(p.total === 0 ? 1 : p.loaded / p.total));
+    await assets.load(ASSET_MANIFEST.filter((a) => a.preload), (p) => loading.setProgress(p.total === 0 ? 0 : p.loaded / p.total));
+    await portraits.prepare(FLOWERS, loading.setProgress);
   } catch (error) {
     console.error(error);
     state.fail();
@@ -204,8 +210,8 @@ export async function bootstrap(doc: Document): Promise<void> {
     onSettings: () => screens.pushModal(settings),
   });
 
-  const hud = createHud(doc, i18n, FLOWERS, {
-    onAdd: (flower) => session.add(flower),
+  const hud = createHud(doc, i18n, FLOWERS, (flower, nth) => portraits.picture(flower, nth), {
+    onAdd: (flower, size) => session.add(flower, size),
     onUndo: () => void session.undo(),
     onFinish: () => state.go('finishing'),
     onMenu: () => state.go('menu'),
@@ -215,18 +221,18 @@ export async function bootstrap(doc: Document): Promise<void> {
     onKeepArranging: () => state.go('arranging'),
     onStartOver: () => {
       session.clear();
+      view.orbit.reset();
       state.go('arranging');
     },
   });
 
   session.events.on('changed', ({ stems, guidance }) => {
     world.syncStems(stems);
-    const counts = { showstopper: 0, filler: 0, greenery: 0 };
-    for (const s of stems) counts[s.flower.role]++;
-    hud.update({ total: stems.length, counts, guidance });
+    hud.update({ stems, guidance });
   });
 
   state.events.on('changed', ({ to }) => {
+    input.setViewEnabled(to === 'arranging' || to === 'finishing' || to === 'observing');
     switch (to) {
       case 'menu':
         screens.setBase(menu);
@@ -252,9 +258,9 @@ export async function bootstrap(doc: Document): Promise<void> {
 
   input.events.on('action', (action) => {
     if (action !== 'back' || screens.handleBack()) return;
-    if (state.current === 'arranging') state.go('menu');
+    if (state.current === 'arranging' && !hud.closePanel()) state.go('menu');
   });
-  input.attach();
+  input.attach(surface.canvas);
 
   // --- the central game loop -------------------------------------------------
   const diagnostics = diagnosticsEnabled(window.location.search, isDev) ? new DiagnosticsOverlay(uiRoot) : null;
@@ -264,7 +270,9 @@ export async function bootstrap(doc: Document): Promise<void> {
     render: (_alpha, frameMs) => {
       if (!surface || !quality) return;
       // Real (clamped) frame time: presentation-only animation.
-      animation.update(presentationSeconds(frameMs));
+      const seconds = presentationSeconds(frameMs);
+      animation.update(seconds);
+      view.update(seconds);
       surface.render(scenes.active.scene, rig.camera);
       const changed = quality.onFrame(frameMs, { critical: state.current === 'finishing' });
       if (changed) applyQuality();

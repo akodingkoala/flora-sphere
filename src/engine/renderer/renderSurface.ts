@@ -19,6 +19,11 @@ export interface RenderSurface {
   resize(cssWidth: number, cssHeight: number): void;
   applyProfile(profile: QualityProfile): void;
   render(scene: THREE.Scene, camera: THREE.Camera): void;
+  /**
+   * Draws `scene` once and returns a square picture of it. The square covers `halfSize` world units
+   * on every side of the camera's axis. The next normal frame replaces what this put on the canvas.
+   */
+  snapshot(scene: THREE.Scene, camera: THREE.OrthographicCamera, halfSize: number, pixels: number): HTMLCanvasElement;
   setLoop(callback: (timeMs: number) => void): void;
   stats(): FrameStats;
   dispose(): Promise<void>;
@@ -82,6 +87,26 @@ export async function createRenderSurface(options: CreateSurfaceOptions): Promis
     },
     render(scene, camera) {
       renderer.render(scene, camera);
+    },
+    snapshot(scene, camera, halfSize, pixels) {
+      const { width, height } = renderer.domElement;
+      const side = Math.min(width, height);
+      camera.left = (-halfSize * width) / side;
+      camera.right = (halfSize * width) / side;
+      camera.top = (halfSize * height) / side;
+      camera.bottom = (-halfSize * height) / side;
+      camera.updateProjectionMatrix();
+      renderer.render(scene, camera);
+      const picture = document.createElement('canvas');
+      picture.width = pixels;
+      picture.height = pixels;
+      const ctx = picture.getContext('2d');
+      if (ctx) {
+        ctx.imageSmoothingQuality = 'high';
+        // Must happen right after rendering: the browser may clear the canvas once this task ends.
+        ctx.drawImage(renderer.domElement, (width - side) / 2, (height - side) / 2, side, side, 0, 0, pixels, pixels);
+      }
+      return picture;
     },
     setLoop(callback) {
       void renderer.setAnimationLoop(callback);
