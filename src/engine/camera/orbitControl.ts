@@ -1,4 +1,4 @@
-const TURN_PER_PIXEL = 0.01; // a full turn is a drag of about 630 px
+const TURN_PER_PIXEL = 0.014; // a full turn is a drag of about 450 px, so it also works beside an open panel
 const TILT_PER_PIXEL = 1 / 180;
 const KEY_TURN = Math.PI / 12;
 const KEY_TILT = 0.2;
@@ -6,6 +6,9 @@ const KEY_TILT = 0.2;
 const DECAY = 5;
 /** Fastest glide from arrow keys, in steps at once: quick taps add up, holding a key stays steady. */
 const MAX_KEY_STEPS = 3;
+
+/** Fastest glide after a flick, in radians per second, so a slow frame cannot fling the bouquet around. */
+const MAX_FLICK = 9;
 
 const clamp = (value: number, limit: number) => Math.min(limit, Math.max(-limit, value));
 const clampTilt = (value: number) => clamp(value, 1);
@@ -70,7 +73,7 @@ export class OrbitControl {
     if (this.dragging) {
       // Remember the recent speed, so a flick keeps going but a pause before letting go does not.
       const k = 1 - Math.exp(-20 * seconds);
-      this.turnSpeed += (this.movedTurn / seconds - this.turnSpeed) * k;
+      this.turnSpeed = clamp(this.turnSpeed + (this.movedTurn / seconds - this.turnSpeed) * k, MAX_FLICK);
       this.tiltSpeed += (this.movedTilt / seconds - this.tiltSpeed) * k;
       this.movedTurn = 0;
       this.movedTilt = 0;

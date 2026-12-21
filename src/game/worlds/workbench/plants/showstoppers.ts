@@ -75,17 +75,21 @@ export function buildTulip(b: MeshBuilder, length: number, variant: number): voi
 
 // --- Rose: spiral heart inside cupped petals whose rims roll outward --------------------------
 
+/** Deep heart, petal, rim: red, white, pink, yellow. */
+const ROSE = [[0x5e0410, 0xc8102a, 0xd21a2c], [0xdcd2a6, 0xfbf5e6, 0xffffff], [0xb8456e, 0xf08cae, 0xf8b4c8], [0xd98a1c, 0xf8c93c, 0xfbdb74]] as const;
+
 export function buildRose(b: MeshBuilder, length: number, variant: number): void {
   const rng = createRng(200 + variant);
+  const [deep, color, rim] = ROSE[variant % ROSE.length]!;
   const green = hex(0x4d7a35);
   const path = addStem(b, [V(0, 0, 0), V(vary(rng, 0, 0.008), length * 0.45, vary(rng, 0, 0.006)), V(0, length, 0)], 0.0032, 0.0028, hex(0x7d8a45), green, 7);
   const frame = alongFrame(V(0, length, 0), path.getTangentAt(1), rng() * TAU);
   addCupBloom(b, rng, frame, {
     height: 0.058,
     width: 0.041,
-    deep: hex(0x5e0410),
-    color: hex(0xc8102a),
-    rim: hex(0xd21a2c),
+    deep: hex(deep),
+    color: hex(color),
+    rim: hex(rim),
     layers: [
       { count: 3, radius: 0.46, top: 1.0, curl: 0.02, half: 1.15 },
       { count: 4, radius: 0.6, top: 1.02, curl: 0.05, half: 1.0 },
@@ -126,6 +130,9 @@ export function addRoseSprig(b: MeshBuilder, rng: Rng, path: THREE.CatmullRomCur
 
 const DAHLIA_PETAL = curve([0, 0.42], [0.35, 0.82], [0.62, 1], [0.82, 0.92], [0.94, 0.62], [1, 0]);
 
+/** Petal, throat, outer blush: coral, burgundy, cream, pink. */
+const DAHLIA = [[0xd9472b, 0xa82c1a, 0xf7c9b4], [0x8a1a3c, 0x54091f, 0xb84a68], [0xf4e6c4, 0xe2c27e, 0xffffff], [0xd0609a, 0x98336c, 0xf7cfe2]] as const;
+
 export function buildDahlia(b: MeshBuilder, length: number, variant: number): void {
   const rng = createRng(300 + variant);
   const green = hex(0x4f8a35);
@@ -135,9 +142,7 @@ export function buildDahlia(b: MeshBuilder, length: number, variant: number): vo
   const base = path.getPointAt(1);
   const bloom = alongFrame(base, tilt);
 
-  const coral = hex(0xd9472b);
-  const deep = hex(0xa82c1a);
-  const blush = hex(0xf7c9b4);
+  const [color, deep, blush] = DAHLIA[variant % DAHLIA.length]!.map(hex) as [THREE.Color, THREE.Color, THREE.Color];
   const count = 136;
   const ball = V(0, 0.026, 0);
   for (let k = 0; k < count; k++) {
@@ -148,8 +153,8 @@ export function buildDahlia(b: MeshBuilder, length: number, variant: number): vo
     const size = 0.016 + 0.018 * Math.min(1, f * 2.2);
     const core = 0.004 + 0.012 * Math.sqrt(f);
     const root = V(Math.sin(yaw) * Math.sin(lean) * core, Math.cos(lean) * core * 0.8, Math.cos(yaw) * Math.sin(lean) * core).add(ball);
-    const petal = mixColor(coral, blush, (f - 0.25) * 1.05 + vary(rng, 0, 0.05));
-    const throat = mixColor(deep, coral, f);
+    const petal = mixColor(color, blush, (f - 0.25) * 1.05 + vary(rng, 0, 0.05));
+    const throat = mixColor(deep, color, f);
     b.sheet(
       4,
       6,

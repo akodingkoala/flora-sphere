@@ -1,9 +1,11 @@
 import * as THREE from 'three/webgpu';
 import type { RenderSurface } from '../../../../engine/renderer/renderSurface';
 import { stemHeightCm, type FlowerDef, type FlowerGroup } from '../../../items/flowerCatalog';
-import { buildPlantGeometry, createPlantMaterial, PLANT_VARIANTS, plantLengthM } from './plantLibrary';
+import { buildPlantGeometry, createPlantMaterial, plantLengthM, plantVariant } from './plantLibrary';
 
 const PICTURE_PX = 224;
+const TURNING_PX = 480;
+const SECONDS_PER_TURN = 5;
 const VIEW_FROM_ABOVE = 0.3; // radians
 
 /** How much of the plant's height the picture shows, from the top down. Blooms get a close-up. */
@@ -19,6 +21,7 @@ export class PlantPortraits {
   private readonly tilt = new THREE.Group();
   private readonly material = createPlantMaterial();
   private readonly pictures = new Map<string, HTMLCanvasElement>();
+  private turningPlant: { plant: THREE.Mesh; group: FlowerGroup; canvas: HTMLCanvasElement } | null = null;
 
   constructor(private readonly surface: RenderSurface) {
     this.scene.background = new THREE.Color(0xf6ecdf);
@@ -30,9 +33,9 @@ export class PlantPortraits {
     this.camera.position.z = 4;
   }
 
-  /** The picture for a flower when `nth` of it are already in the vase: each stem is a new variant. */
-  picture(flower: FlowerDef, nth = 0): HTMLCanvasElement {
-    const variant = nth % PLANT_VARIANTS;
+  /** The picture of a flower in one of its colors. Always the same element, so it can only be in one place. */
+  picture(flower: FlowerDef, color = 0): HTMLCanvasElement {
+    const variant = plantVariant(flower, color, 0);
     const key = `${flower.id}:${variant}`;
     let picture = this.pictures.get(key);
     if (!picture) {
@@ -40,6 +43,16 @@ export class PlantPortraits {
       this.pictures.set(key, picture);
     }
     return picture;
+  }
+
+  /** A second copy of a picture, to show in another place at the same time. */
+  copy(flower: FlowerDef, color = 0): HTMLCanvasElement {
+    const original = this.picture(flower, color);
+    const copy = original.ownerDocument.createElement('canvas');
+    copy.width = original.width;
+    copy.height = original.height;
+    copy.getContext('2d')?.drawImage(original, 0, 0);
+    return copy;
   }
 
   /** Takes the first picture of every flower, pausing now and then so the loading screen keeps moving. */
@@ -52,25 +65,56 @@ export class PlantPortraits {
     }
   }
 
+  /** A larger picture of one flower that keeps turning all the way around. Only one turns at a time; null stops it. */
+  turning(flower: FlowerDef | null, color = 0): HTMLCanvasElement | null {
+    this.turningPlant?.plant.geometry.dispose();
+    this.turningPlant = null;
+    if (!flower) return null;
+    const plant = this.build(flower, plantVariant(flower, color, 0));
+    const canvas = this.draw(plant, flower.group, TURNING_PX);
+    this.turningPlant = { plant, group: flower.group, canvas };
+    return canvas;
+  }
+
+  /** Draws the next moment of the turning picture, if there is one. Call before drawing the world. */
+  update(seconds: number, reducedMotion: boolean): void {
+    if (!this.turningPlant || reducedMotion) return;
+    const { plant, group, canvas } = this.turningPlant;
+    plant.rotation.y = (plant.rotation.y + (seconds / SECONDS_PER_TURN) * Math.PI * 2) % (Math.PI * 2);
+    this.draw(plant, group, TURNING_PX, canvas);
+  }
+
+  private build(flower: FlowerDef, variant: number): THREE.Mesh {
+    return new THREE.Mesh(buildPlantGeometry(flower.id, plantLengthM(stemHeightCm(flower, 'medium')), variant), this.material);
+  }
+
   private take(flower: FlowerDef, variant: number): HTMLCanvasElement {
-    const geometry = buildPlantGeometry(flower.id, plantLengthM(stemHeightCm(flower, 'medium')), variant);
-    const plant = new THREE.Mesh(geometry, this.material);
+    const plant = this.build(flower, variant);
+    try {
+      return this.draw(plant, flower.group, PICTURE_PX);
+    } finally {
+      plant.geometry.dispose();
+    }
+  }
+
+  private draw(plant: THREE.Mesh, group: FlowerGroup, pixels: number, into?: HTMLCanvasElement): HTMLCanvasElement {
     this.tilt.add(plant);
-    const { min, max } = geometry.boundingBox!;
-    const width = Math.max(max.x, -min.x) * 2;
-    const half = Math.max(width * 1.06, (max.y - min.y) * (SHOWN[flower.group] ?? 0.9)) / 2;
+    const { min, max } = plant.geometry.boundingBox!;
+    // A turning plant shows its depth as its width at some point, so leave room for both.
+    const side = pixels === TURNING_PX ? Math.max(max.x, -min.x, max.z, -min.z) : Math.max(max.x, -min.x);
+    const half = Math.max(side * 2 * 1.06, (max.y - min.y) * (SHOWN[group] ?? 0.9)) / 2;
     // Center the frame on the part below the top of the plant, allowing for the tilt.
     const top = new THREE.Vector3(0, max.y, 0).applyEuler(this.tilt.rotation).y;
     this.camera.position.y = top - half * 0.88;
     try {
-      return this.surface.snapshot(this.scene, this.camera, half * 1.04, PICTURE_PX);
+      return this.surface.snapshot(this.scene, this.camera, half * 1.04, pixels, into);
     } finally {
       this.tilt.remove(plant);
-      geometry.dispose();
     }
   }
 
   dispose(): void {
+    this.turning(null);
     this.material.dispose();
     this.pictures.clear();
   }

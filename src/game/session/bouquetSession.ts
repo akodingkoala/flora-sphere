@@ -7,6 +7,8 @@ export interface Stem {
   id: number;
   flower: FlowerDef;
   size: StemSize;
+  /** Which of the flower's colors, counting from 0. */
+  color: number;
 }
 
 export interface SessionEvents extends Record<string, unknown> {
@@ -41,8 +43,8 @@ export class BouquetSession {
     this.notify();
   }
 
-  add(flower: FlowerDef, size: StemSize = 'medium'): Stem {
-    const stem: Stem = { id: this.nextId++, flower, size };
+  add(flower: FlowerDef, size: StemSize = 'medium', color = 0): Stem {
+    const stem: Stem = { id: this.nextId++, flower, size, color };
     this.stems = [...this.stems, stem];
     this.notify();
     return stem;

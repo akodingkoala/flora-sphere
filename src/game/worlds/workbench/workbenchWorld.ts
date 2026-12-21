@@ -3,10 +3,32 @@ import type { SceneDefinition } from '../../../engine/scene/sceneManager';
 import type { QualityProfile } from '../../../engine/quality/profiles';
 import type { Stem } from '../../session/bouquetSession';
 import { stemHeightCm, type VaseDef } from '../../items/flowerCatalog';
-import { PLANT_VARIANTS, plantLengthM, PlantLibrary } from './plants/plantLibrary';
+import { plantLengthM, PlantLibrary, plantVariant } from './plants/plantLibrary';
 import { stemPose } from './stemLayout';
 
 const BASE_VASE_HEIGHT_CM = 22;
+
+/** A tapered vase with soft ridges running down it: on a smooth one you could not see it turning. */
+function flutedVase(topRadius: number, bottomRadius: number, height: number): THREE.BufferGeometry {
+  const ridges = 14;
+  const depth = 0.035;
+  const geometry = new THREE.CylinderGeometry(topRadius, bottomRadius, height, ridges * 10);
+  const position = geometry.getAttribute('position');
+  const normal = geometry.getAttribute('normal');
+  const n = new THREE.Vector3();
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i);
+    const z = position.getZ(i);
+    const angle = Math.atan2(z, x);
+    const wave = 1 + depth * Math.cos(angle * ridges);
+    position.setXYZ(i, x * wave, position.getY(i), z * wave);
+    if (Math.abs(normal.getY(i)) > 0.9) continue; // the flat top and bottom
+    const slope = depth * ridges * Math.sin(angle * ridges);
+    n.set(Math.cos(angle) * wave - Math.sin(angle) * slope, (bottomRadius - topRadius) / height, Math.sin(angle) * wave + Math.cos(angle) * slope).normalize();
+    normal.setXYZ(i, n.x, n.y, n.z);
+  }
+  return geometry;
+}
 
 /**
  * The cozy workbench: table, wall, vase, a few lights and the bouquet.
@@ -55,7 +77,7 @@ export class WorkbenchWorld implements SceneDefinition {
     wall.position.set(0, 1.4, -1.2);
     this.scene.add(wall);
 
-    this.vase = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, BASE_VASE_HEIGHT_CM / 100, 32), new THREE.MeshStandardMaterial({ color: 0xcfe3e0, roughness: 0.25, metalness: 0.05 }));
+    this.vase = new THREE.Mesh(flutedVase(0.05, 0.07, BASE_VASE_HEIGHT_CM / 100), new THREE.MeshStandardMaterial({ color: 0xcfe3e0, roughness: 0.25, metalness: 0.05 }));
     this.vase.position.y = BASE_VASE_HEIGHT_CM / 200;
     this.vase.castShadow = true;
     this.bouquetRoot.position.y = BASE_VASE_HEIGHT_CM / 100;
@@ -104,11 +126,11 @@ export class WorkbenchWorld implements SceneDefinition {
     const grown = new Map<string, number>();
     stems.forEach((stem, index) => {
       const pose = stemPose(index);
-      // The nth stem of a flower uses its nth variant, so e.g. four tulips come in four colors.
+      // Stems of the same flower take turns between its forms, so they never look copy-pasted.
       const nth = grown.get(stem.flower.id) ?? 0;
       grown.set(stem.flower.id, nth + 1);
       const lengthM = plantLengthM(stemHeightCm(stem.flower, stem.size));
-      const plant = new THREE.Mesh(this.plants.geometry(stem.flower.id, lengthM, nth % PLANT_VARIANTS), this.plants.material);
+      const plant = new THREE.Mesh(this.plants.geometry(stem.flower.id, lengthM, plantVariant(stem.flower, stem.color, nth)), this.plants.material);
       plant.rotation.y = pose.yaw;
       plant.castShadow = true;
       plant.receiveShadow = true;

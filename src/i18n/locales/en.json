@@ -4,6 +4,10 @@
   "a11y.guidance": "Suggestions for your bouquet",
   "a11y.categories": "Kinds of flowers",
   "a11y.flowerPanel": "{category} you can add",
+  "a11y.resizePanel": "Drag to make the pictures panel wider or narrower",
+  "a11y.colorOption": "{flower}, color {number} of {total}",
+  "a11y.zoomIn": "Zoom in",
+  "a11y.zoomOut": "Zoom out",
 
   "menu.tagline": "Try your bouquet before you buy it.",
   "menu.start": "Start arranging",
@@ -13,21 +17,28 @@
 
   "hud.finish": "Finish bouquet",
   "hud.undo": "Undo",
+  "hud.restart": "Restart",
+  "hud.addChosen": "+ Add",
+  "hud.pickColor": "{flower}: pick a color, then click the flower again to add it",
   "hud.stemCount": "{count, plural, =0 {No stems yet} one {# stem} other {# stems}}",
   "hud.addingFood": "Adding flower food…",
   "hud.menu": "Menu",
   "hud.closePanel": "Close",
-  "hud.turnHint": "Drag to see your bouquet from every side",
+  "hud.turnHint": "Drag to turn, scroll or pinch to zoom",
 
   "observe.title": "Your bouquet is ready",
   "observe.hint": "Drag to see it from every side. Not quite right? You can keep arranging.",
   "observe.keepArranging": "Keep arranging",
-  "observe.startOver": "Start over",
+
+  "restart.title": "Start over?",
+  "restart.body": "This takes every flower out of the vase, and you can’t undo it.",
+  "restart.confirm": "Yes, restart",
+  "restart.cancel": "Keep my bouquet",
 
   "guidance.start-with-showstopper": "Start with a showstopper flower, the star of your bouquet.",
   "guidance.add-showstopper": "Add a showstopper. They should make up about a third of the bouquet.",
   "guidance.add-greenery": "Add some greenery to frame your flowers.",
-  "guidance.add-filler": "Add filler flowers to fill the gaps.",
+  "guidance.add-filler": "Add line or secondary flowers to fill the gaps.",
   "guidance.make-focal-count-odd": "Try an odd number of showstoppers. It looks more natural.",
   "guidance.bouquet-shorter-than-vase": "Your stems look short for this vase. Try taller flowers or a smaller vase.",
   "guidance.balanced": "Lovely balance! Keep experimenting, or finish your bouquet.",
@@ -38,7 +49,7 @@
   "height.tall": "Tall",
 
   "role.showstopper": "Showstoppers",
-  "role.filler": "Fillers",
+  "role.filler": "Line/secondary flowers",
   "role.greenery": "Greenery",
 
   "group.focal": "Focal flowers",

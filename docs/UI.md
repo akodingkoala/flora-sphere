@@ -9,8 +9,9 @@ The UI is game-styled DOM layered over the canvas (`#ui-root`), not a website: w
 | --- | --- | --- |
 | Loading | `screens/loadingScreen.ts` | Progress while the renderer and assets start |
 | Main menu | `screens/mainMenu.ts` | One primary action (Start arranging), Settings secondary |
-| HUD | `screens/hud.ts`, `components/flowerPanel.ts` | Three category buttons (Showstoppers, Greenery, Fillers) that open a panel of flower pictures at the right, one guidance message, height chooser (short, medium, tall; applies to flowers added next), Undo, Finish, and a drag hint until the player first turns the bouquet |
-| Observe | `screens/observeScreen.ts` | Result: Keep arranging (primary) or Start over |
+| HUD | `screens/hud.ts`, `components/flowerPanel.ts`, `components/colorRow.ts` | Three category buttons (Showstoppers, Greenery, Line/secondary flowers) that open a panel of flower pictures at the right, one guidance message, height chooser (short, medium, tall; applies to flowers added next), a row of colors for the chosen flower with a turning preview, zoom buttons, Undo, Restart, Finish, and a drag hint until the player first turns the bouquet |
+| Observe | `screens/observeScreen.ts` | Result: Keep arranging (primary) or Restart |
+| Restart (modal) | `screens/restartDialog.ts` | Asks before the vase is emptied; the safe answer has the focus |
 | Settings (modal) | `screens/settingsPanel.ts` | Language, picture quality, reduce motion |
 | Error | `screens/errorScreen.ts` | Graphics unavailable, picture paused, generic; always offers Try again |
 
@@ -41,7 +42,10 @@ Targets are at least 48 px tall. Transitions are 200 ms and disabled by `prefers
 
 - Safe-area insets padding on `#ui-root`; guidance at the top and controls at the bottom so the vase stays visible.
 - The flower panel takes a column at the right; the camera glides the vase into the space left over (`CameraRig.setCovered`). Below 720 px wide the panel takes half the screen and the height and Finish controls keep the full width below it. Escape, Close or the category button closes it, and it closes by itself while finishing.
-- Pictures come from the 3D models (`plantPortraits.ts`), taken while the loading screen shows. Each picture is the variant the player gets next, so its color changes after a flower is added.
+- Pictures come from the 3D models (`plantPortraits.ts`), taken while the loading screen shows. Each picture shows the color the player gets next.
+- The grip on the panel's inner edge (`resizeHandle.ts`) makes it wider or narrower by drag or arrow keys, down to one picture per row.
+- Clicking a picture adds a flower with one color at once. If it has more, the first click only chooses it: its picture gets a "+ Add" badge and a row of its colors appears at the bottom. Clicking the picture again adds it in the marked color, as often as the player likes. The color is remembered for that flower until Restart.
+- Pointing at a color (or reaching it with Tab) shows a larger preview that turns all the way around. It appears nowhere else. `PlantPortraits.turning` draws it with the game's own renderer, just before each normal frame. With reduced motion it stays still.
 - On landscape screens 900 px and wider, the "Your bouquet is ready" card sits at the side so it never covers the bouquet.
 - The canvas has `role="img"` and a translated label. Guidance and the finishing message use `role="status"`; errors use `role="alert"`; the settings dialog uses `aria-modal` and `aria-labelledby`.
 - Color is never the only signal: categories and flowers are always named in text. The stem count is not shown but is announced to screen readers.

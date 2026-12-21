@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { abs, attribute, float, fract, mix, smoothstep, vertexColor } from 'three/tsl';
+import { colorCount, type FlowerDef } from '../../../items/flowerCatalog';
 import { BIG_LEAF_BUILDERS } from './bigLeaves';
 import { LEAFY_BUILDERS } from './branches';
 import * as feathery from './feathery';
@@ -104,6 +105,14 @@ const BUILDERS: Readonly<Record<string, PlantBuilder>> = {
 
 /** Each plant grows in this many slightly different forms, so a bouquet never looks copy-pasted. */
 export const PLANT_VARIANTS = 4;
+/** Flowers with colors have this many forms in every color. */
+const FORMS_PER_COLOR = 2;
+
+/** The variant to draw for the nth stem of a flower (from 0). Models repeat their palette, so the color stays the same across forms. */
+export function plantVariant(flower: FlowerDef, color: number, nth: number): number {
+  const colors = colorCount(flower);
+  return colors === 1 ? nth % PLANT_VARIANTS : color + colors * (nth % FORMS_PER_COLOR);
+}
 
 /** How long a stem is drawn, from the part hidden in the vase to the bloom. Shorter than life, because stems are cut to fit. */
 export const plantLengthM = (heightCm: number) => (heightCm / 100) * 0.55;
