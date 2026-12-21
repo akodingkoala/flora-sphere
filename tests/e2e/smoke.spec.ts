@@ -11,7 +11,8 @@ test('the core loop runs: menu, arrange, finish, observe', async ({ page }) => {
   await page.getByTestId('start').click();
   await expect(state(page)).toHaveAttribute('data-state', 'arranging');
   await page.getByTestId('category-showstopper').click();
-  await page.getByTestId('add-rose').click();
+  await page.getByTestId('add-rose').click(); // opens its colors
+  await page.getByTestId('add-rose').click(); // adds it
   await page.getByTestId('height-tall').click();
   await page.getByTestId('category-greenery').click();
   await page.getByTestId('add-fern').click();
@@ -25,6 +26,17 @@ test('the core loop runs: menu, arrange, finish, observe', async ({ page }) => {
   await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.5, { steps: 5 });
   await page.mouse.up();
   await expect(page.locator('.turn-hint')).not.toBeVisible(); // the player knows how now
+
+  await page.getByTestId('category-showstopper').click();
+  await page.getByTestId('add-tulip').click();
+  await page.getByTestId('color-2').hover();
+  await expect(page.locator('.color-preview canvas')).toBeVisible();
+  await page.getByTestId('color-2').click();
+  await page.getByTestId('add-tulip').click();
+  await page.getByTestId('restart').click();
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await page.getByTestId('cancel-restart').click();
+  await expect(page.getByTestId('undo')).toBeEnabled(); // nothing was lost
 
   await page.getByTestId('finish').click();
   await expect(state(page)).toHaveAttribute('data-state', 'finishing');

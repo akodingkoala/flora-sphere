@@ -27,6 +27,13 @@ describe('BouquetSession', () => {
     expect(s.currentStems.map((x) => x.size)).toEqual(['short', 'medium', 'tall']);
   });
 
+  it('remembers the color chosen for each stem, the first one unless told otherwise', () => {
+    const s = new BouquetSession(VASES[0]!);
+    s.add(rose);
+    s.add(rose, 'tall', 3);
+    expect(s.currentStems.map((x) => x.color)).toEqual([0, 3]);
+  });
+
   it('makes every flower clearly different at each height', () => {
     for (const f of FLOWERS) {
       const [short, medium, tall] = STEM_SIZES.map((size) => stemHeightCm(f, size)) as [number, number, number];

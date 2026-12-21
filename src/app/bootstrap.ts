@@ -29,18 +29,12 @@ import { createHud } from '../ui/screens/hud';
 import { createLoadingScreen } from '../ui/screens/loadingScreen';
 import { createMainMenu } from '../ui/screens/mainMenu';
 import { createObserveScreen } from '../ui/screens/observeScreen';
+import { createRestartDialog } from '../ui/screens/restartDialog';
 import { createSettingsPanel } from '../ui/screens/settingsPanel';
+import { readDevice, safeLocalStorage } from './device';
 import { createViewControls } from './viewControls';
 
 const FINISH_SPIN_MS = 2200;
-
-function safeLocalStorage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null; // blocked by privacy settings
-  }
-}
 
 export async function bootstrap(doc: Document): Promise<void> {
   const gameRoot = doc.getElementById('game-root');
@@ -96,16 +90,7 @@ export async function bootstrap(doc: Document): Promise<void> {
   screens.setBase(loading);
 
   // --- renderer (async; nothing else starts until it is ready) ----------------
-  const coarse = doc.defaultView?.matchMedia('(pointer: coarse)').matches ?? false;
-  const nav = doc.defaultView?.navigator as (Navigator & { deviceMemory?: number }) | undefined;
-  const initialProfile = selectInitialProfile({
-    deviceMemoryGb: nav?.deviceMemory ?? null,
-    cpuCores: nav?.hardwareConcurrency ?? null,
-    devicePixelRatio: doc.defaultView?.devicePixelRatio ?? 1,
-    coarsePointer: coarse,
-    backend: 'webgl2', // conservative until the real backend is known
-  });
-  quality = new QualityController(initialProfile);
+  quality = new QualityController(selectInitialProfile(readDevice(doc)));
   quality.setChoice(save.settings.quality);
 
   try {
@@ -210,20 +195,32 @@ export async function bootstrap(doc: Document): Promise<void> {
     onSettings: () => screens.pushModal(settings),
   });
 
-  const hud = createHud(doc, i18n, FLOWERS, (flower, nth) => portraits.picture(flower, nth), {
-    onAdd: (flower, size) => session.add(flower, size),
+  const restartDialog = createRestartDialog(doc, i18n, {
+    onCancel: () => screens.popModal(),
+    onRestart: () => {
+      screens.popModal();
+      session.clear();
+      view.reset();
+      hud.reset();
+      if (state.current === 'observing') state.go('arranging');
+      hud.focusTarget()?.focus({ preventScroll: true });
+    },
+  });
+  const askToRestart = () => screens.pushModal(restartDialog);
+
+  const pictures = { of: portraits.picture.bind(portraits), copyOf: portraits.copy.bind(portraits), turning: portraits.turning.bind(portraits) };
+  const hud = createHud(doc, i18n, FLOWERS, pictures, {
+    onAdd: (flower, size, color) => void session.add(flower, size, color),
     onUndo: () => void session.undo(),
+    onRestart: askToRestart,
+    onZoom: (direction) => view.zoomStep(direction),
     onFinish: () => state.go('finishing'),
     onMenu: () => state.go('menu'),
   });
 
   const observe = createObserveScreen(doc, i18n, {
     onKeepArranging: () => state.go('arranging'),
-    onStartOver: () => {
-      session.clear();
-      view.orbit.reset();
-      state.go('arranging');
-    },
+    onRestart: askToRestart,
   });
 
   session.events.on('changed', ({ stems, guidance }) => {
@@ -273,6 +270,7 @@ export async function bootstrap(doc: Document): Promise<void> {
       const seconds = presentationSeconds(frameMs);
       animation.update(seconds);
       view.update(seconds);
+      portraits.update(seconds, reducedMotion()); // draws on the same canvas, so it must come before the real picture
       surface.render(scenes.active.scene, rig.camera);
       const changed = quality.onFrame(frameMs, { critical: state.current === 'finishing' });
       if (changed) applyQuality();

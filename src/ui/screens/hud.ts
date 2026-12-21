@@ -1,13 +1,14 @@
 import type { I18n } from '../../i18n/i18nService';
-import { STEM_SIZES, type FlowerDef, type StemRole, type StemSize } from '../../game/items/flowerCatalog';
+import { colorCount, STEM_SIZES, type FlowerDef, type StemRole, type StemSize } from '../../game/items/flowerCatalog';
 import { ROLES, type GuidanceCode } from '../../game/rules/bouquetRules';
+import { createColorRow, type TurningPicture } from '../components/colorRow';
 import { Bindings, el } from '../components/dom';
 import { createFlowerPanel, type PictureSource } from '../components/flowerPanel';
 import { createButton } from '../components/gameButton';
 import type { Screen } from '../screenManager';
 
 export interface HudState {
-  stems: ReadonlyArray<{ flower: FlowerDef }>;
+  stems: ReadonlyArray<{ id: number; flower: FlowerDef }>;
   guidance: readonly GuidanceCode[];
 }
 
@@ -16,31 +17,64 @@ export interface Hud extends Screen {
   setFinishing(finishing: boolean): void;
   /** Call once the player has turned the bouquet: they know how, so the hint goes away. */
   hideTurnHint(): void;
+  /** Forgets the colors the player picked, for a fresh start. */
+  reset(): void;
   /** Closes the flower panel. Returns false if it was not open. */
   closePanel(): boolean;
   /** Width hidden by the flower panel at the right edge, in pixels (0 while it is closed). */
   coveredPx(): number;
 }
 
+export interface HudActions {
+  onAdd: (flower: FlowerDef, size: StemSize, color: number) => void;
+  onUndo: () => void;
+  onRestart: () => void;
+  onFinish: () => void;
+  onMenu: () => void;
+  /** 1 is closer, -1 is farther away. */
+  onZoom: (direction: number) => void;
+}
+
 export function createHud(
   doc: Document,
   i18n: I18n,
   flowers: readonly FlowerDef[],
-  pictureOf: PictureSource,
-  actions: { onAdd: (flower: FlowerDef, size: StemSize) => void; onUndo: () => void; onFinish: () => void; onMenu: () => void },
+  pictures: { of: PictureSource; copyOf: PictureSource; turning: TurningPicture },
+  actions: HudActions,
 ): Hud {
   const b = new Bindings();
   let state: HudState = { stems: [], guidance: ['start-with-showstopper'] };
   let finishing = false;
   let knowsTurning = false;
   let size: StemSize = 'medium';
+  /** The last color picked for each flower, used whenever that flower is added again. */
+  const colors = new Map<string, number>();
+  /** The flower the color row belongs to. It goes in the vase when its picture is clicked again. */
+  let choosing: FlowerDef | null = null;
+  const colorOf = (flower: FlowerDef) => colors.get(flower.id) ?? 0;
 
   const menu = createButton(doc, { variant: 'quiet', onClick: actions.onMenu });
   menu.element.dataset['testid'] = 'menu';
 
   // Category buttons open a panel of pictures at the side; clicking the open one closes it again.
-  const panel = createFlowerPanel(doc, i18n, flowers, pictureOf, { onPick: (flower) => actions.onAdd(flower, size), onClose: () => closePanel() });
+  const panel = createFlowerPanel(doc, i18n, flowers, pictures.of, {
+    onPick: (flower) => {
+      const hasColors = colorCount(flower) > 1;
+      const ready = !hasColors || choosing === flower;
+      choosing = hasColors ? flower : null;
+      if (ready) actions.onAdd(flower, size, colorOf(flower));
+      render();
+    },
+    onClose: () => closePanel(),
+  });
+  const colorRow = createColorRow(doc, i18n, pictures.copyOf, pictures.turning, (color) => {
+    if (!choosing) return;
+    colors.set(choosing.id, color);
+    panel.setColors(colors);
+    render();
+  });
   const showPanel = (role: StemRole | null) => {
+    choosing = null; // its picture is about to disappear
     panel.show(role);
     render();
   };
@@ -87,12 +121,22 @@ export function createHud(
 
   const undo = createButton(doc, { variant: 'secondary', guardMs: 0, onClick: actions.onUndo });
   undo.element.dataset['testid'] = 'undo';
+  const restart = createButton(doc, { variant: 'secondary', onClick: actions.onRestart });
+  restart.element.dataset['testid'] = 'restart';
   const finish = createButton(doc, { variant: 'primary', onClick: actions.onFinish });
   finish.element.dataset['testid'] = 'finish';
   const banner = el(doc, 'div', { className: 'finishing-banner', attrs: { role: 'status' } }, el(doc, 'span', { className: 'orb-spinner small', attrs: { 'aria-hidden': 'true' } }));
   const bannerText = el(doc, 'span');
   banner.append(bannerText);
   banner.hidden = true;
+
+  const zoomButtons = ([1, -1] as const).map((direction) => {
+    const btn = createButton(doc, { variant: 'quiet', guardMs: 0, onClick: () => actions.onZoom(direction) });
+    btn.element.dataset['testid'] = direction > 0 ? 'zoom-in' : 'zoom-out';
+    btn.setLabel(direction > 0 ? '+' : '−');
+    b.attr(btn.element, 'aria-label', () => (direction > 0 ? i18n.t('a11y.zoomIn') : i18n.t('a11y.zoomOut')));
+    return btn.element;
+  });
 
   const turnHint = el(doc, 'p', { className: 'turn-hint' });
   b.text(turnHint, () => i18n.t('hud.turnHint'));
@@ -104,11 +148,13 @@ export function createHud(
     el(doc, 'div', { className: 'hud-top' }, menu.element, tabs),
     panel.element,
     el(doc, 'div', { className: 'hud-message' }, guidance, banner, count),
-    el(doc, 'div', { className: 'hud-bottom' }, turnHint, el(doc, 'div', { className: 'hud-controls' }, heightPicker, el(doc, 'div', { className: 'hud-actions' }, undo.element, finish.element))),
+    el(doc, 'div', { className: 'zoom-buttons' }, ...zoomButtons),
+    el(doc, 'div', { className: 'hud-bottom' }, turnHint, colorRow.element, el(doc, 'div', { className: 'hud-controls' }, heightPicker, el(doc, 'div', { className: 'hud-actions' }, undo.element, restart.element, finish.element))),
   );
   b.attr(guidance, 'aria-label', () => i18n.t('a11y.guidance'));
   b.add(() => menu.setLabel(i18n.t('hud.menu')));
   b.add(() => undo.setLabel(i18n.t('hud.undo')));
+  b.add(() => restart.setLabel(i18n.t('hud.restart')));
   b.add(() => finish.setLabel(i18n.t('hud.finish')));
   b.text(bannerText, () => i18n.t('hud.addingFood'));
 
@@ -117,11 +163,14 @@ export function createHud(
     count.textContent = i18n.t('hud.stemCount', { count: state.stems.length });
     guidance.textContent = i18n.t(`guidance.${state.guidance[0] ?? 'balanced'}`);
     undo.setDisabled(finishing || empty);
+    restart.setDisabled(finishing || empty);
     finish.setDisabled(finishing || empty);
     finish.setBusy(finishing);
     banner.hidden = !finishing;
     turnHint.hidden = knowsTurning || finishing || empty;
     panel.setDisabled(finishing);
+    panel.setChosen(choosing);
+    colorRow.show(choosing, choosing ? colorOf(choosing) : 0);
     for (const { role, btn } of categories) {
       btn.setDisabled(finishing);
       btn.element.setAttribute('aria-expanded', String(panel.open === role));
@@ -143,9 +192,6 @@ export function createHud(
     focusTarget: () => categories[0]?.btn.element ?? null,
     update(next) {
       state = next;
-      const grown = new Map<string, number>();
-      for (const { flower } of next.stems) grown.set(flower.id, (grown.get(flower.id) ?? 0) + 1);
-      panel.setGrown(grown);
       render();
     },
     hideTurnHint() {
@@ -155,7 +201,13 @@ export function createHud(
     },
     setFinishing(value) {
       finishing = value;
-      if (value) panel.show(null); // nothing should cover the finishing spin
+      if (value) showPanel(null); // nothing should cover the finishing spin
+      else render();
+    },
+    reset() {
+      colors.clear();
+      choosing = null;
+      panel.setColors(colors);
       render();
     },
     closePanel,

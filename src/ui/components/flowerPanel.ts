@@ -2,22 +2,29 @@ import type { I18n } from '../../i18n/i18nService';
 import { FLOWER_GROUPS, type FlowerDef, type StemRole } from '../../game/items/flowerCatalog';
 import { Bindings, el } from './dom';
 import { createButton } from './gameButton';
+import { createResizeHandle } from './resizeHandle';
 
-/** Supplies the picture of a flower when `nth` stems of it are already in the vase. */
-export type PictureSource = (flower: FlowerDef, nth: number) => Node;
+/** Supplies the picture of a flower in one of its colors. The same picture is always the same element. */
+export type PictureSource = (flower: FlowerDef, color: number) => Node;
+
+/** Narrow enough for one picture per row; wide enough for many, without hiding the vase. */
+const MIN_WIDTH_PX = 150;
+const MAX_WIDTH = 0.62; // of the screen
 
 export interface FlowerPanel {
   element: HTMLElement;
   /** The category on show, or null while the panel is closed. */
   readonly open: StemRole | null;
   show(role: StemRole | null): void;
-  /** How many stems of each flower are in the vase, by flower ID. */
-  setGrown(grown: ReadonlyMap<string, number>): void;
+  /** The color each flower is shown in, by flower ID. Flowers that are not listed show their first color. */
+  setColors(colors: ReadonlyMap<string, number>): void;
+  /** Marks the flower that is added when its picture is clicked again. */
+  setChosen(flower: FlowerDef | null): void;
   setDisabled(disabled: boolean): void;
   refresh(): void;
 }
 
-/** The side panel: a picture of every flower in one category. Clicking a picture adds that flower. */
+/** The side panel: a picture of every flower in one category. Clicking a picture picks that flower. */
 export function createFlowerPanel(
   doc: Document,
   i18n: I18n,
@@ -27,23 +34,38 @@ export function createFlowerPanel(
 ): FlowerPanel {
   const b = new Bindings();
   let open: StemRole | null = null;
-  let grown: ReadonlyMap<string, number> = new Map();
+  let colors: ReadonlyMap<string, number> = new Map();
 
   const title = el(doc, 'h2', { className: 'flower-panel-title' });
   const close = createButton(doc, { variant: 'quiet', guardMs: 0, onClick: actions.onClose });
   close.element.dataset['testid'] = 'close-panel';
   b.add(() => close.setLabel(i18n.t('hud.closePanel')));
   const list = el(doc, 'div', { className: 'flower-list' });
-  const element = el(doc, 'aside', { className: 'flower-panel', attrs: { id: 'flower-panel' } }, el(doc, 'div', { className: 'flower-panel-head' }, title, close.element), list);
+  const content = el(doc, 'div', { className: 'flower-panel-content' }, el(doc, 'div', { className: 'flower-panel-head' }, title, close.element), list);
+  const element = el(doc, 'aside', { className: 'flower-panel', attrs: { id: 'flower-panel' } });
+  const handle = createResizeHandle(doc, {
+    width: () => element.offsetWidth,
+    setWidth: (pixels) => {
+      const widest = (doc.defaultView?.innerWidth ?? 1024) * MAX_WIDTH;
+      element.style.setProperty('--panel-width', `${Math.round(Math.max(MIN_WIDTH_PX, Math.min(widest, pixels)))}px`);
+    },
+  });
+  handle.dataset['testid'] = 'resize-panel';
+  b.attr(handle, 'aria-label', () => i18n.t('a11y.resizePanel'));
+  b.attr(handle, 'title', () => i18n.t('a11y.resizePanel'));
+  element.append(handle, content);
 
   const cards = flowers.map((flower) => {
     const picture = el(doc, 'span', { className: 'flower-picture', attrs: { 'aria-hidden': 'true' } });
     const btn = createButton(doc, { variant: 'secondary', guardMs: 0, onClick: () => actions.onPick(flower) });
     btn.element.classList.add('flower-card');
     btn.element.dataset['testid'] = `add-${flower.id}`;
-    btn.element.prepend(picture);
+    const badge = el(doc, 'span', { className: 'add-badge' });
+    badge.hidden = true;
+    b.text(badge, () => i18n.t('hud.addChosen'));
+    btn.element.prepend(picture, badge);
     b.add(() => btn.setLabel(i18n.t(flower.nameKey)));
-    return { flower, btn, picture };
+    return { flower, btn, picture, badge };
   });
 
   const sections = (['showstopper', 'greenery', 'filler'] as const).map((role) => {
@@ -69,7 +91,7 @@ export function createFlowerPanel(
     for (const { role, section } of sections) section.hidden = role !== open;
     for (const { flower, picture } of cards) {
       if (flower.role !== open) continue;
-      const next = pictureOf(flower, grown.get(flower.id) ?? 0);
+      const next = pictureOf(flower, colors.get(flower.id) ?? 0);
       if (picture.firstChild !== next) picture.replaceChildren(next);
     }
   };
@@ -85,9 +107,15 @@ export function createFlowerPanel(
       render();
       list.scrollTop = 0;
     },
-    setGrown(next) {
-      grown = next;
+    setColors(next) {
+      colors = next;
       render();
+    },
+    setChosen(chosen) {
+      for (const { flower, btn, badge } of cards) {
+        btn.element.classList.toggle('chosen', flower === chosen);
+        badge.hidden = flower !== chosen;
+      }
     },
     setDisabled(disabled) {
       for (const { btn } of cards) btn.setDisabled(disabled);

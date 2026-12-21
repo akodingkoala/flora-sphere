@@ -15,6 +15,8 @@ export interface FlowerDef {
   role: StemRole;
   group: FlowerGroup;
   shape: StemShape;
+  /** How many colors the player can choose from. Left out for plants that come in one color. */
+  colors?: number;
   /** Height of a medium stem. Use stemHeightCm() for the height of a chosen size. */
   heightCm: number;
 }
@@ -28,6 +30,8 @@ const SIZE_SCALE: Readonly<Record<StemSize, number>> = { short: 0.75, medium: 1,
 export function stemHeightCm(flower: FlowerDef, size: StemSize): number {
   return flower.heightCm * SIZE_SCALE[size];
 }
+
+export const colorCount = (flower: FlowerDef): number => flower.colors ?? 1;
 
 export const FLOWERS: readonly FlowerDef[] = FLOWER_LIST;
 

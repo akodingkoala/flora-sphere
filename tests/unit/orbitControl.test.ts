@@ -41,6 +41,17 @@ describe('OrbitControl', () => {
     expect(o.turn).toBeCloseTo(rested, 5);
   });
 
+  it('does not fling the bouquet around when a frame arrives late', () => {
+    const o = new OrbitControl();
+    o.start();
+    o.drag(300, 0);
+    o.update(FRAME);
+    o.end();
+    const released = o.turn;
+    settle(o);
+    expect(o.turn - released).toBeLessThan(Math.PI * 0.6);
+  });
+
   it('stays where you left it if you pause before letting go', () => {
     const o = new OrbitControl();
     o.start();
