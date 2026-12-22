@@ -25,9 +25,9 @@ export class CameraRig {
   private wantedExtraHeight = 0;
   private width = 1;
   private height = 1;
-  /** Pixels hidden at the right edge by a panel, now and where it is heading. */
-  private covered = 0;
-  private wantedCovered = 0;
+  /** Pixels hidden at each side by panels, now and where they are heading. */
+  private covered = { left: 0, right: 0 };
+  private wantedCovered = { left: 0, right: 0 };
   private subjectTop = 0;
   private readonly zoom = new ZoomControl();
 
@@ -41,14 +41,20 @@ export class CameraRig {
     this.frame();
   }
 
-  /** Tells the camera that a panel hides this many pixels at the right; the bouquet glides into the space left over. */
-  setCovered(pixels: number): void {
-    this.wantedCovered = Math.min(pixels, this.width * 0.7);
+  /** Tells the camera how many pixels panels hide at each side; the bouquet glides into the space left over. */
+  setCovered(sides: { left: number; right: number }): void {
+    const right = Math.min(sides.right, this.width * 0.7);
+    this.wantedCovered = { left: Math.min(sides.left, (this.width - right) * 0.5), right };
+  }
+
+  /** Where the middle of the free space is, in pixels from the left. */
+  private get freeMiddle(): number {
+    return (this.width + this.covered.left - this.covered.right) / 2;
   }
 
   /** Zooms around a spot on screen, in pixels from the top left. Above 1 zooms in. */
   zoomBy(factor: number, x: number, y: number): void {
-    this.zoom.by(factor, x - (this.width - this.covered) / 2, y - this.height / 2);
+    this.zoom.by(factor, x - this.freeMiddle, y - this.height / 2);
   }
 
   /** One step in (1) or out (-1) around the flowers, for buttons and keys. */
@@ -66,7 +72,7 @@ export class CameraRig {
     const { width, height, covered } = this;
     this.camera.aspect = width / height;
     // On tall, narrow screens step back so the vase and flowers still fit.
-    const aspect = (width - covered) / height;
+    const aspect = (width - covered.left - covered.right) / height;
     const stepBack = Math.min(Math.max(NARROWEST_ASPECT / aspect, 1), 2.5);
     const rise = this.basePosition.y - this.targetHeight;
     const back = this.basePosition.z * stepBack;
@@ -74,7 +80,7 @@ export class CameraRig {
     this.normalView = Math.atan2(rise, back);
     // Zooming shows a smaller piece of the same picture, with the vase in the middle of the free area.
     const { zoom, panX, panY } = this.zoom;
-    this.camera.setViewOffset(width, height, width / 2 - (width - covered) / (2 * zoom) + panX, height / 2 - height / (2 * zoom) + panY, width / zoom, height / zoom);
+    this.camera.setViewOffset(width, height, width / 2 - this.freeMiddle / zoom + panX, height / 2 - height / (2 * zoom) + panY, width / zoom, height / zoom);
     this.camera.updateProjectionMatrix();
     this.place();
   }
@@ -93,10 +99,15 @@ export class CameraRig {
   }
 
   update(seconds: number): void {
-    const shift = this.wantedCovered - this.covered;
-    if (shift !== 0) this.covered = Math.abs(shift) < 0.5 ? this.wantedCovered : this.covered + shift * (1 - Math.exp(-9 * seconds));
+    let shifting = false;
+    for (const side of ['left', 'right'] as const) {
+      const shift = this.wantedCovered[side] - this.covered[side];
+      if (shift === 0) continue;
+      shifting = true;
+      this.covered[side] = Math.abs(shift) < 0.5 ? this.wantedCovered[side] : this.covered[side] + shift * (1 - Math.exp(-9 * seconds));
+    }
     const zooming = this.zoom.update(seconds, this.width, this.height);
-    if (shift !== 0 || zooming) this.frame();
+    if (shifting || zooming) this.frame();
     const gap = this.wantedExtraHeight - this.extraHeight;
     if (gap === 0) return;
     this.extraHeight = Math.abs(gap) < 0.0005 ? this.wantedExtraHeight : this.extraHeight + gap * (1 - Math.exp(-4 * seconds));

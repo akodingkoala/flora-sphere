@@ -4,7 +4,7 @@ import type { InputService } from '../engine/input/inputService';
 import type { WorkbenchWorld } from '../game/worlds/workbench/workbenchWorld';
 
 /** Wires dragging and arrow keys to the vase (all the way around) and the camera (up, down and zoom). */
-export function createViewControls(input: InputService, world: WorkbenchWorld, rig: CameraRig, hud: { onTurned: () => void; coveredPx: () => number }) {
+export function createViewControls(input: InputService, world: WorkbenchWorld, rig: CameraRig, hud: { onTurned: () => void; coveredPx: () => { left: number; right: number } }) {
   const orbit = new OrbitControl();
   input.events.on('dragStart', () => orbit.start());
   input.events.on('drag', ({ dx, dy }) => {

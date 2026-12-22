@@ -53,16 +53,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper-
 .help { margin: 0; font-size: 0.9rem; color: var(--ink-soft); }
 .help.warn { color: var(--rose-deep); }
 
-/* HUD: categories on top, pictures at the right, height and actions at the bottom. The free area keeps the vase. */
-.screen-hud { display: grid; grid-template: 'top top' auto 'message panel' auto 'space panel' minmax(0, 1fr) 'bottom panel' auto / minmax(0, 1fr) auto; gap: 10px 12px; padding: 12px; }
+/* HUD: categories on top, "In your vase" and zoom at the left, one side panel at the right (pictures or the vase list), height and actions at the bottom. The free area keeps the vase. */
+.screen-hud { display: grid; grid-template: 'top top' auto 'space panel' minmax(0, 1fr) 'bottom panel' auto / minmax(0, 1fr) auto; gap: 10px 12px; padding: 12px; }
 .hud-top { grid-area: top; display: flex; gap: 8px; align-items: center; }
 .categories { display: flex; gap: 8px; margin-inline: auto; }
-.hud-message { grid-area: message; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.hud-message { grid-area: space; align-self: start; z-index: 1; display: flex; flex-direction: column; gap: 8px; align-items: center; }
 .hud-bottom { grid-area: bottom; display: flex; flex-direction: column; gap: 8px; align-items: center; }
 .hud-controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
 /* Only the controls catch the pointer, so a drag can start anywhere else, even on a message. */
-.hud-top, .hud-message, .hud-bottom { pointer-events: none; }
-.hud-top .btn, .hud-bottom .btn, .color-row { pointer-events: auto; }
+.hud-top, .hud-message, .hud-bottom, .hud-left { pointer-events: none; }
+.hud-top .btn, .hud-bottom .btn, .color-row, .hud-left .btn, .zoom-buttons { pointer-events: auto; }
 .btn.category-btn { border-block-end-width: 4px; }
 .btn.category-showstopper { border-block-end-color: var(--rose); }
 .btn.category-greenery { border-block-end-color: var(--leaf); }
@@ -108,8 +108,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper-
 .add-badge { align-self: flex-end; block-size: 22px; margin-block-start: -26px; padding-inline: 9px; border-radius: 99px; background: #46704a; color: #fff; font-size: 0.75rem; line-height: 22px; transform: translate(-4px, -4px); }
 
 /* Colors of the chosen flower, and the turning preview of the one under the pointer */
-.color-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; padding: 6px 8px 6px 14px; background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); animation: screen-in var(--ease) both; }
-.color-label { font-size: 0.9rem; color: var(--ink-soft); }
+.color-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; padding: 6px; background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); animation: screen-in var(--ease) both; }
 .color-options { display: flex; gap: 6px; }
 .color-preview { position: absolute; inset-block-end: calc(100% + 10px); inset-inline: 0; margin-inline: auto; inline-size: min(240px, 60vw, 38vh); aspect-ratio: 1; border: 4px solid var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; background: #f6ecdf; pointer-events: none; animation: screen-in var(--ease) both; }
 .color-preview canvas { display: block; inline-size: 100%; block-size: 100%; }
@@ -119,8 +118,26 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper-
 .color-option[aria-pressed='true'] { border-color: #46704a; }
 .color-option:focus-visible { outline: 3px solid var(--leaf); outline-offset: 2px; }
 
-/* Zoom: a small pill at the side of the free area */
-.zoom-buttons { grid-area: space; align-self: end; justify-self: start; display: flex; flex-direction: column; background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); }
+/* "In your vase" with zoom below it: a column at the left of the free area. The list itself opens in the side panel. */
+.hud-left { grid-area: space; justify-self: start; min-block-size: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.btn.vase-btn { white-space: nowrap; }
+.btn.vase-btn[aria-expanded='true'] { background: var(--ink); color: #fff; }
+.vase-total { min-inline-size: 24px; padding: 1px 7px; border-radius: 99px; background: #46704a; color: #fff; font-size: 0.8rem; text-align: center; }
+.vase-empty { margin: 8px 4px; color: var(--ink-soft); }
+.vase-items { margin: 0; padding: 0; list-style: none; }
+.vase-remove:focus-visible { outline: 3px solid var(--leaf); outline-offset: -3px; }
+.vase-item { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 12px; }
+.vase-item:hover { background: var(--paper-deep); }
+.vase-item-picture { flex: none; inline-size: 52px; block-size: 52px; border-radius: 8px; overflow: hidden; background: #f6ecdf; }
+.vase-item-picture canvas { display: block; inline-size: 100%; block-size: 100%; }
+.vase-item-text { flex: 1 1 auto; min-inline-size: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.vase-item-name { font-size: 0.9rem; font-weight: 600; overflow-wrap: break-word; hyphens: auto; }
+.vase-item-detail { font-size: 0.8rem; color: var(--ink-soft); }
+.vase-remove { flex: none; inline-size: 40px; block-size: 40px; border: 0; border-radius: 50%; background: none; color: var(--ink-soft); font: inherit; font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.vase-remove:hover { background: var(--rose); color: #fff; }
+
+/* Zoom: a small pill under the list */
+.zoom-buttons { flex: none; display: flex; flex-direction: column; background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); }
 .zoom-buttons .btn { background: transparent; padding: 0; font-size: 1.5rem; line-height: 1; }
 .zoom-buttons .btn:hover:not(:disabled) { transform: none; background: var(--paper-deep); }
 
@@ -131,7 +148,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper-
 .height-picker .btn:hover:not(:disabled) { transform: none; background: var(--paper-deep); }
 .height-picker .btn[aria-pressed='true'] { background: #46704a; border-color: #46704a; color: #fff; }
 .turn-hint { margin: 0; padding: 4px 12px; border-radius: 99px; background: rgba(251, 243, 230, 0.85); color: var(--ink); font-size: 0.9rem; }
-.guidance { margin: 0; max-inline-size: min(560px, 94vw); background: var(--paper); border-radius: var(--radius); padding: 12px 16px; box-shadow: var(--shadow); text-align: center; line-height: 1.4; }
 .hud-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .finishing-banner { display: flex; gap: 10px; align-items: center; background: var(--paper); border-radius: 99px; padding: 8px 16px; box-shadow: var(--shadow); }
 .screen-observe { justify-content: flex-end; align-items: center; padding: 16px; }
@@ -151,20 +167,20 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper-
 
 /* Phones: the panel takes the right half, and the controls keep the full width below it */
 @media (max-width: 720px) {
-  .screen-hud { grid-template: 'top top' auto 'message message' auto 'space panel' minmax(0, 1fr) 'bottom bottom' auto / minmax(0, 1fr) auto; padding: 8px; gap: 8px; }
+  .screen-hud { grid-template: 'top top' auto 'space panel' minmax(0, 1fr) 'bottom bottom' auto / minmax(0, 1fr) auto; padding: 8px; gap: 8px; }
   .hud-top, .categories { gap: 4px; }
   .hud-top .btn { padding-inline: 8px; font-size: 0.85rem; line-height: 1.15; }
   .flower-panel { --default-width: 51vw; }
   .flower-list { padding-inline: 0 6px; }
   .flower-grid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
-  .guidance { font-size: 0.92rem; padding: 8px 14px; }
   .hud-controls { gap: 8px; }
-  .zoom-buttons { align-self: start; } /* clear of the vase, which stands lower on tall screens */
+  .hud-left { justify-content: flex-start; } /* zoom stays up, clear of the vase, which stands lower on tall screens */
 }
 
 @media (max-width: 480px) {
   .hud-top .btn { padding-inline: 6px; font-size: 0.8rem; }
   .btn.category-filler { inline-size: 104px; }
+  .btn.vase-btn { padding-inline: 10px; font-size: 0.85rem; }
 }
 
 /* Wide screens: the "your bouquet is ready" card sits at the side so it covers nothing */

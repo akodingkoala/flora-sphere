@@ -14,7 +14,10 @@ describe('BouquetSession', () => {
     expect(s.currentStems).toHaveLength(2);
     expect(s.remove(a.id)).toBe(true);
     expect(s.remove(a.id)).toBe(false);
-    expect(s.undo()).toBe(true);
+    expect(s.undo()).toBe(true); // puts the rose back
+    expect(s.currentStems.map((x) => x.id)).toEqual([a.id, a.id + 1]);
+    expect(s.undo()).toBe(true); // takes the fern out
+    expect(s.undo()).toBe(true); // and the rose
     expect(s.undo()).toBe(false);
     expect(s.currentStems).toHaveLength(0);
   });
@@ -25,6 +28,22 @@ describe('BouquetSession', () => {
     s.add(rose);
     s.add(rose, 'tall');
     expect(s.currentStems.map((x) => x.size)).toEqual(['short', 'medium', 'tall']);
+  });
+
+  it('keeps every other stem in its place when one is taken out, and Undo puts it back', () => {
+    const s = new BouquetSession(VASES[0]!);
+    const [a, b, c] = [s.add(rose), s.add(rose, 'tall'), s.add(rose, 'short')];
+    expect([a.slot, b.slot, c.slot]).toEqual([0, 1, 2]);
+    expect(s.remove(b.id)).toBe(true);
+    expect(s.remove(b.id)).toBe(false);
+    expect(s.currentStems).toEqual([a, c]);
+    expect(s.undo()).toBe(true);
+    expect(s.currentStems).toEqual([a, b, c]); // same place in the list and in the vase
+    s.remove(a.id);
+    expect(s.add(rose).slot).toBe(0); // a new stem fills the gap
+    s.clear();
+    expect(s.canUndo).toBe(false);
+    expect(s.undo()).toBe(false);
   });
 
   it('remembers the color chosen for each stem, the first one unless told otherwise', () => {

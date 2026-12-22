@@ -16,7 +16,13 @@ test('the core loop runs: menu, arrange, finish, observe', async ({ page }) => {
   await page.getByTestId('height-tall').click();
   await page.getByTestId('category-greenery').click();
   await page.getByTestId('add-fern').click();
-  await expect(page.locator('.guidance')).not.toBeEmpty();
+  await expect(page.locator('.guidance')).not.toBeEmpty(); // read aloud only
+  await page.getByTestId('vase-tab').click();
+  await expect(page.locator('.vase-item')).toHaveCount(2);
+  await page.getByTestId('remove-fern-0-tall').click();
+  await expect(page.locator('.vase-item')).toHaveCount(1);
+  await page.getByTestId('undo').click();
+  await expect(page.locator('.vase-item')).toHaveCount(2);
   await expect(page.locator('.finishing-banner')).not.toBeVisible(); // hidden while arranging
 
   await expect(page.locator('.turn-hint')).toBeVisible();

@@ -31,13 +31,14 @@ function setup() {
   const hud = createHud(document, text, FLOWERS, { of: pictureOf, copyOf, turning }, {
     onAdd: (f, size, color) => session.add(f, size, color),
     onUndo: () => void session.undo(),
+    onRemove: (id) => void session.remove(id),
     onRestart: () => session.clear(),
     onZoom,
     onFinish: () => machine.go('finishing'),
     onMenu: () => machine.go('menu'),
   });
-  session.events.on('changed', ({ stems, guidance }) => {
-    hud.update({ stems, guidance });
+  session.events.on('changed', (change) => {
+    hud.update(change);
   });
   document.body.appendChild(hud.element);
   const q = (id: string) => hud.element.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)!;
@@ -190,6 +191,66 @@ describe('HUD flow', () => {
     q('zoom-in').click();
     q('zoom-out').click();
     expect(onZoom.mock.calls).toEqual([[1], [-1]]);
+  });
+
+  it('lists what is in the vase in the side panel, takes stems out one at a time, and Undo puts them back', () => {
+    const { hud, q, add, session } = setup();
+    const panel = hud.element.querySelector<HTMLElement>('.flower-panel')!;
+    const rows = () => [...panel.querySelectorAll('.vase-item')].map((r) => r.textContent);
+    expect(q('vase-tab').hidden).toBe(true); // nothing to list yet
+    add('rose');
+    add('rose');
+    q('height-tall').click();
+    add('fern');
+    expect(q('vase-tab').hidden).toBe(false);
+    expect(q('vase-tab').textContent).toBe('In your vase3');
+    q('category-greenery').click();
+    q('vase-tab').click(); // takes the place of the pictures: one panel at a time
+    expect(panel.querySelector('.flower-panel-title')!.textContent).toBe('In your vase');
+    expect(q('vase-tab').getAttribute('aria-expanded')).toBe('true');
+    expect(q('category-greenery').getAttribute('aria-expanded')).toBe('false');
+    expect([...panel.querySelectorAll('.flower-card')].filter((c) => !c.closest('[hidden]'))).toHaveLength(0);
+    expect(rows()).toEqual(['RoseMedium · ×2×', 'FernTall×']);
+    expect(panel.querySelectorAll('.vase-item i')).toHaveLength(2);
+    const first = session.currentStems[0]!;
+    q('remove-rose-0-medium').click();
+    expect(rows()).toEqual(['RoseMedium×', 'FernTall×']);
+    expect(session.currentStems[0]).toBe(first); // the newest rose went, the first one stayed
+    q('remove-fern-0-tall').click();
+    expect(rows()).toEqual(['RoseMedium×']);
+    q('undo').click(); // brings the fern back
+    expect(rows()).toEqual(['RoseMedium×', 'FernTall×']);
+    q('undo').click(); // and the rose
+    expect(session.currentStems.map((s) => s.flower.id)).toEqual(['rose', 'rose', 'fern']);
+    q('undo').click(); // then takes back what was added, newest first
+    expect(session.currentStems.map((s) => s.flower.id)).toEqual(['rose', 'rose']);
+    q('vase-tab').click();
+    expect(panel.hidden).toBe(true);
+  });
+
+  it('keeps the vase list open when it is emptied, saying so', () => {
+    const { hud, q, add } = setup();
+    add('fern');
+    q('vase-tab').click();
+    q('remove-fern-0-medium').click();
+    expect(hud.element.querySelector<HTMLElement>('.vase-empty')!.hidden).toBe(false);
+    expect(q('vase-tab').hidden).toBe(false);
+    expect(hud.closePanel()).toBe(true);
+    expect(q('vase-tab').hidden).toBe(true);
+  });
+
+  it('moves the keyboard focus to the next row when a row disappears', async () => {
+    const { q, add } = setup();
+    add('rose');
+    add('fern');
+    q('vase-tab').click();
+    q('remove-rose-0-medium').focus();
+    q('remove-rose-0-medium').click();
+    await Promise.resolve();
+    expect(document.activeElement).toBe(q('remove-fern-0-medium'));
+    q('remove-fern-0-medium').click();
+    await Promise.resolve();
+    expect(document.activeElement).toBe(q('undo')); // the list is gone, and Undo is what is likely wanted next
   });
 
   it('lets players add several flowers quickly', () => {

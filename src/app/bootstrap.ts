@@ -212,6 +212,7 @@ export async function bootstrap(doc: Document): Promise<void> {
   const hud = createHud(doc, i18n, FLOWERS, pictures, {
     onAdd: (flower, size, color) => void session.add(flower, size, color),
     onUndo: () => void session.undo(),
+    onRemove: (stemId) => void session.remove(stemId),
     onRestart: askToRestart,
     onZoom: (direction) => view.zoomStep(direction),
     onFinish: () => state.go('finishing'),
@@ -223,9 +224,9 @@ export async function bootstrap(doc: Document): Promise<void> {
     onRestart: askToRestart,
   });
 
-  session.events.on('changed', ({ stems, guidance }) => {
-    world.syncStems(stems);
-    hud.update({ stems, guidance });
+  session.events.on('changed', (change) => {
+    world.syncStems(change.stems);
+    hud.update(change);
   });
 
   state.events.on('changed', ({ to }) => {

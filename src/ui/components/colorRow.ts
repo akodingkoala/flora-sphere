@@ -19,10 +19,9 @@ export function createColorRow(
   turning: TurningPicture,
   onPick: (color: number) => void,
 ): ColorRow {
-  const label = el(doc, 'span', { className: 'color-label', attrs: { 'aria-hidden': 'true' } });
   const options = el(doc, 'div', { className: 'color-options' });
   const preview = el(doc, 'div', { className: 'color-preview', attrs: { 'aria-hidden': 'true' } });
-  const element = el(doc, 'div', { className: 'color-row', attrs: { role: 'group' } }, preview, label, options);
+  const element = el(doc, 'div', { className: 'color-row', attrs: { role: 'group' } }, preview, options);
   element.hidden = true;
   preview.hidden = true;
   let flower: FlowerDef | null = null;
@@ -68,8 +67,7 @@ export function createColorRow(
       element.hidden = !flower;
       if (!flower) return;
       const name = i18n.t(flower.nameKey);
-      label.textContent = i18n.t('hud.pickColor', { flower: name });
-      element.setAttribute('aria-label', label.textContent);
+      element.setAttribute('aria-label', i18n.t('hud.colorsOf', { flower: name }));
       buttons.forEach((button, color) => {
         button.setAttribute('aria-label', i18n.t('a11y.colorOption', { flower: name, number: color + 1, total: buttons.length }));
         button.setAttribute('aria-pressed', String(color === chosen));

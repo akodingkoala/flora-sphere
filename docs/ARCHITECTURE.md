@@ -33,7 +33,7 @@ Both rule sets are enforced by `tests/unit/dependencyRules.test.ts`. If it fails
 | State | Owner | Notes |
 | --- | --- | --- |
 | Where the player is in the loop (`menu`, `arranging`, ...) | `GameStateMachine` | Illegal moves throw; `fail()` is always allowed |
-| The bouquet being arranged | `BouquetSession` | Every change is reversible; emits `changed` with fresh guidance |
+| The bouquet being arranged | `BouquetSession` | Every change is reversible (Undo takes back adds and removals); emits `changed` with fresh guidance |
 | Guidance codes | `game/rules/bouquetRules` | Language-independent codes, never text |
 | What is on screen | `ScreenManager` + screens | Reads events; owns no game state |
 | 3D objects | `WorkbenchWorld` | Rebuilt from session stems, never the source of truth |

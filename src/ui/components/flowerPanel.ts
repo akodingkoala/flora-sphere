@@ -4,6 +4,9 @@ import { Bindings, el } from './dom';
 import { createButton } from './gameButton';
 import { createResizeHandle } from './resizeHandle';
 
+/** What the panel shows: the flowers of one category, or what is in the vase. */
+export type PanelView = StemRole | 'vase';
+
 /** Supplies the picture of a flower in one of its colors. The same picture is always the same element. */
 export type PictureSource = (flower: FlowerDef, color: number) => Node;
 
@@ -13,9 +16,9 @@ const MAX_WIDTH = 0.62; // of the screen
 
 export interface FlowerPanel {
   element: HTMLElement;
-  /** The category on show, or null while the panel is closed. */
-  readonly open: StemRole | null;
-  show(role: StemRole | null): void;
+  /** What is on show, or null while the panel is closed. */
+  readonly open: PanelView | null;
+  show(view: PanelView | null): void;
   /** The color each flower is shown in, by flower ID. Flowers that are not listed show their first color. */
   setColors(colors: ReadonlyMap<string, number>): void;
   /** Marks the flower that is added when its picture is clicked again. */
@@ -31,9 +34,11 @@ export function createFlowerPanel(
   flowers: readonly FlowerDef[],
   pictureOf: PictureSource,
   actions: { onPick: (flower: FlowerDef) => void; onClose: () => void },
+  /** What is in the vase, shown in place of the pictures. */
+  vaseContents: HTMLElement,
 ): FlowerPanel {
   const b = new Bindings();
-  let open: StemRole | null = null;
+  let open: PanelView | null = null;
   let colors: ReadonlyMap<string, number> = new Map();
 
   const title = el(doc, 'h2', { className: 'flower-panel-title' });
@@ -82,12 +87,14 @@ export function createFlowerPanel(
     list.append(section);
     return { role, section };
   });
+  list.append(vaseContents);
 
   const render = () => {
     element.hidden = open === null;
     if (open === null) return;
-    title.textContent = i18n.t(`role.${open}`);
-    element.setAttribute('aria-label', i18n.t('a11y.flowerPanel', { category: i18n.t(`role.${open}`) }));
+    vaseContents.hidden = open !== 'vase';
+    title.textContent = open === 'vase' ? i18n.t('vase.title') : i18n.t(`role.${open}`);
+    element.setAttribute('aria-label', open === 'vase' ? title.textContent : i18n.t('a11y.flowerPanel', { category: title.textContent }));
     for (const { role, section } of sections) section.hidden = role !== open;
     for (const { flower, picture } of cards) {
       if (flower.role !== open) continue;
@@ -102,8 +109,8 @@ export function createFlowerPanel(
     get open() {
       return open;
     },
-    show(role) {
-      open = role;
+    show(view) {
+      open = view;
       render();
       list.scrollTop = 0;
     },

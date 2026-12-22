@@ -123,12 +123,11 @@ export class WorkbenchWorld implements SceneDefinition {
   syncStems(stems: readonly Stem[]): void {
     this.bouquetRoot.clear();
     this.top = 0;
-    const grown = new Map<string, number>();
-    stems.forEach((stem, index) => {
-      const pose = stemPose(index);
-      // Stems of the same flower take turns between its forms, so they never look copy-pasted.
-      const nth = grown.get(stem.flower.id) ?? 0;
-      grown.set(stem.flower.id, nth + 1);
+    for (const stem of stems) {
+      // Each stem keeps its own place, so taking one out leaves the rest where they were.
+      const pose = stemPose(stem.slot);
+      // Stems added one after another take turns between the flower's forms, so they never look copy-pasted.
+      const nth = stem.id - 1;
       const lengthM = plantLengthM(stemHeightCm(stem.flower, stem.size));
       const plant = new THREE.Mesh(this.plants.geometry(stem.flower.id, lengthM, plantVariant(stem.flower, stem.color, nth)), this.plants.material);
       plant.rotation.y = pose.yaw;
@@ -142,7 +141,7 @@ export class WorkbenchWorld implements SceneDefinition {
       this.bouquetRoot.add(group);
       const plantTop = plant.geometry.boundingBox?.max.y ?? lengthM;
       this.top = Math.max(this.top, group.position.y + plantTop * Math.cos(Math.hypot(pose.tiltX, pose.tiltZ)));
-    });
+    }
   }
 
   update(stepSeconds: number): void {
