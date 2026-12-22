@@ -13,7 +13,7 @@ Audit of the approved mechanics (`docs/game-design/mechanics-and-core-loop.md`).
 | Looking around the bouquet | Yes | Dragging (mouse, touch, pen) or the arrow keys. `OrbitControl` holds the angle and the glide; sideways turns the vase without limit (`WorkbenchWorld.setTurn`), up/down moves the camera between just above the table and almost overhead (`CameraRig.setTilt`). The vase turns instead of the camera because the room only has one wall. The camera also eases back when tall stems would leave the view (`setSubjectTop`). Nothing follows the pointer unless the button or finger is down. Reduced motion removes the glide, not the control |
 | Zooming | Yes | Scroll wheel, trackpad or two-finger pinch, the + and - keys, or the on-screen buttons. `ZoomControl` keeps the spot under the pointer in place, from 0.7x to 4x; `CameraRig` shows it as a smaller piece of the same picture, so the view angle never changes. A sideways swipe on a trackpad turns the vase |
 | Finishing spin | Yes | Tween (`AnimationService`) driving one turn of the vase and bouquet; presentation only |
-| Idle life (orb turn, bouquet sway) | Yes, subtle | Procedural, in `WorkbenchWorld.update`; off with reduced motion |
+| Idle life (bouquet sway) | Yes, subtle | Procedural, in `WorkbenchWorld.update`; off with reduced motion |
 | Flower growth/petal motion, falling petals | Later | Authored clips or shader/particles; budget via `particleDensity` in quality profiles |
 | Mechanical/vehicle motion, IK, ragdoll, cloth | No | n/a |
 | Physics-driven reactions | Not now | See collision section |
