@@ -6,6 +6,7 @@
   "a11y.flowerPanel": "{category} you can add",
   "a11y.resizePanel": "Drag to make the pictures panel wider or narrower",
   "a11y.colorOption": "{flower}, color {number} of {total}",
+  "a11y.colorAdds": "{color}. Click again to add it",
   "a11y.zoomIn": "Zoom in",
   "a11y.zoomOut": "Zoom out",
 
@@ -19,7 +20,7 @@
   "hud.undo": "Undo",
   "hud.restart": "Restart",
   "hud.addChosen": "+ Add",
-  "hud.colorsOf": "{flower} colors. Pick one, then click the flower again to add it",
+  "hud.colorsOf": "{flower} colors. Pick one, then click it again, or click the flower again, to add it",
   "hud.stemCount": "{count, plural, =0 {No stems yet} one {# stem} other {# stems}}",
   "hud.addingFood": "Adding flower food…",
   "hud.menu": "Menu",

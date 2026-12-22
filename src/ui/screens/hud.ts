@@ -55,6 +55,8 @@ export function createHud(
   const colors = new Map<string, number>();
   /** The flower the color row belongs to. It goes in the vase when its picture is clicked again. */
   let choosing: FlowerDef | null = null;
+  /** The color last clicked in the row for `choosing`. Clicking it a second time adds the flower in that color. */
+  let pickedColor: number | null = null;
   const colorOf = (flower: FlowerDef) => colors.get(flower.id) ?? 0;
 
   const menu = createButton(doc, { variant: 'quiet', onClick: actions.onMenu });
@@ -67,6 +69,7 @@ export function createHud(
     onPick: (flower) => {
       const hasColors = colorCount(flower) > 1;
       const ready = !hasColors || choosing === flower;
+      if (choosing !== flower) pickedColor = null;
       choosing = hasColors ? flower : null;
       if (ready) actions.onAdd(flower, size, colorOf(flower));
       render();
@@ -75,8 +78,13 @@ export function createHud(
   }, vaseList.element);
   const colorRow = createColorRow(doc, i18n, pictures.copyOf, pictures.turning, (color) => {
     if (!choosing) return;
-    colors.set(choosing.id, color);
-    panel.setColors(colors);
+    if (pickedColor === color) {
+      actions.onAdd(choosing, size, color);
+    } else {
+      pickedColor = color;
+      colors.set(choosing.id, color);
+      panel.setColors(colors);
+    }
     render();
   });
   const showPanel = (view: PanelView | null) => {
@@ -190,7 +198,7 @@ export function createHud(
     turnHint.hidden = knowsTurning || finishing || empty;
     panel.setDisabled(finishing);
     panel.setChosen(choosing);
-    colorRow.show(choosing, choosing ? colorOf(choosing) : 0);
+    colorRow.show(choosing, choosing ? colorOf(choosing) : 0, choosing !== null && pickedColor === colorOf(choosing));
     for (const { role, btn } of categories) {
       btn.setDisabled(finishing);
       btn.element.setAttribute('aria-expanded', String(panel.open === role));

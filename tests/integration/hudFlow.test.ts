@@ -141,6 +141,31 @@ describe('HUD flow', () => {
     expect(title()).toBe('tulip:0');
   });
 
+  it('adds a flower when the color picked for it is clicked a second time', () => {
+    const { hud, q, session } = setup();
+    q('category-showstopper').click();
+    const inVase = () => session.currentStems.map((s) => `${s.flower.id}:${s.color}`);
+    const addBadge = (color: number) => q(`color-${color}`).querySelector<HTMLElement>('.color-add')!;
+    q('add-tulip').click();
+    expect(addBadge(0).hidden).toBe(true); // the color marked at the start has not been clicked yet
+    q('color-0').click();
+    expect(inVase()).toEqual([]); // a first click only picks the color
+    expect(addBadge(0).hidden).toBe(false);
+    q('color-2').click();
+    expect(addBadge(0).hidden).toBe(true);
+    expect(addBadge(2).hidden).toBe(false);
+    expect(q('color-2').getAttribute('aria-label')).toContain('Click again to add it');
+    q('color-2').click();
+    expect(inVase()).toEqual(['tulip:2']);
+    q('color-2').click();
+    expect(inVase()).toEqual(['tulip:2', 'tulip:2']); // each further click adds one more
+    expect(hud.element.querySelector<HTMLElement>('.color-row')!.hidden).toBe(false);
+    q('add-rose').click(); // another flower: its colors start over
+    q('add-tulip').click();
+    q('color-2').click();
+    expect(inVase()).toHaveLength(2); // a first click again
+  });
+
   it('turns a larger preview only while the pointer is on a color', () => {
     const { hud, q, turning } = setup();
     q('category-showstopper').click();
