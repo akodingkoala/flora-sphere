@@ -7,11 +7,15 @@ export type TurningPicture = (flower: FlowerDef | null, color: number) => Node |
 
 export interface ColorRow {
   element: HTMLElement;
-  /** Shows the colors of a flower with one of them marked, or hides the row (also for flowers with one color). */
-  show(flower: FlowerDef | null, chosen: number): void;
+  /**
+   * Shows the colors of a flower with one of them marked, or hides the row (also for flowers with one color).
+   * When `ready`, the marked color carries an "add" badge: clicking it again puts the flower in the vase.
+   */
+  show(flower: FlowerDef | null, chosen: number, ready: boolean): void;
 }
 
 /** A row with a picture of the same flower in each of its colors. Pointing at one shows it turning, larger. */
+// onPick only reports the click: the HUD decides whether it picks the color or adds the flower.
 export function createColorRow(
   doc: Document,
   i18n: I18n,
@@ -25,7 +29,7 @@ export function createColorRow(
   element.hidden = true;
   preview.hidden = true;
   let flower: FlowerDef | null = null;
-  let buttons: HTMLButtonElement[] = [];
+  let buttons: { button: HTMLButtonElement; badge: HTMLElement }[] = [];
   let previewed: number | null = null;
 
   const showPreview = (color: number | null) => {
@@ -37,7 +41,9 @@ export function createColorRow(
   };
 
   const createOption = (shown: FlowerDef, color: number) => {
-    const button = el(doc, 'button', { className: 'color-option', attrs: { type: 'button' } }, pictureOf(shown, color));
+    const badge = el(doc, 'span', { className: 'color-add', attrs: { 'aria-hidden': 'true' } });
+    badge.hidden = true;
+    const button = el(doc, 'button', { className: 'color-option', attrs: { type: 'button' } }, pictureOf(shown, color), badge);
     button.dataset['testid'] = `color-${color}`;
     button.addEventListener('click', () => onPick(color));
     button.addEventListener('pointerenter', () => showPreview(color));
@@ -49,28 +55,32 @@ export function createColorRow(
     button.addEventListener('blur', () => {
       if (previewed === color && !button.matches(':hover')) showPreview(null);
     });
-    return button;
+    return { button, badge };
   };
 
   return {
     element,
-    show(next, chosen) {
+    show(next, chosen, ready) {
       const shown = next && colorCount(next) > 1 ? next : null;
       if (shown !== flower) {
         showPreview(null); // a color that disappears never reports that the pointer left it
         flower = shown;
         if (shown) {
           buttons = Array.from({ length: colorCount(shown) }, (_, color) => createOption(shown, color));
-          options.replaceChildren(...buttons);
+          options.replaceChildren(...buttons.map((option) => option.button));
         }
       }
       element.hidden = !flower;
       if (!flower) return;
       const name = i18n.t(flower.nameKey);
       element.setAttribute('aria-label', i18n.t('hud.colorsOf', { flower: name }));
-      buttons.forEach((button, color) => {
-        button.setAttribute('aria-label', i18n.t('a11y.colorOption', { flower: name, number: color + 1, total: buttons.length }));
+      buttons.forEach(({ button, badge }, color) => {
+        const label = i18n.t('a11y.colorOption', { flower: name, number: color + 1, total: buttons.length });
+        const addsNext = ready && color === chosen;
+        button.setAttribute('aria-label', addsNext ? i18n.t('a11y.colorAdds', { color: label }) : label);
         button.setAttribute('aria-pressed', String(color === chosen));
+        badge.textContent = i18n.t('hud.addChosen');
+        badge.hidden = !addsNext;
       });
     },
   };

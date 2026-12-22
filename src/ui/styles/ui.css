@@ -112,8 +112,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper-
 .color-options { display: flex; gap: 6px; }
 .color-preview { position: absolute; inset-block-end: calc(100% + 10px); inset-inline: 0; margin-inline: auto; inline-size: min(240px, 60vw, 38vh); aspect-ratio: 1; border: 4px solid var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; background: #f6ecdf; pointer-events: none; animation: screen-in var(--ease) both; }
 .color-preview canvas { display: block; inline-size: 100%; block-size: 100%; }
-.color-option { inline-size: 56px; block-size: 56px; padding: 0; border: 3px solid transparent; border-radius: 14px; overflow: hidden; background: #f6ecdf; cursor: pointer; transition: transform var(--ease); }
+.color-option { position: relative; inline-size: 56px; block-size: 56px; padding: 0; border: 3px solid transparent; border-radius: 14px; overflow: hidden; background: #f6ecdf; cursor: pointer; transition: transform var(--ease); }
 .color-option canvas { display: block; inline-size: 100%; block-size: 100%; }
+.color-add { position: absolute; inset-inline: 3px; inset-block-end: 3px; border-radius: 99px; background: #46704a; color: #fff; font-size: 0.65rem; line-height: 16px; text-align: center; pointer-events: none; }
 .color-option:hover { transform: translateY(-2px); }
 .color-option[aria-pressed='true'] { border-color: #46704a; }
 .color-option:focus-visible { outline: 3px solid var(--leaf); outline-offset: 2px; }
