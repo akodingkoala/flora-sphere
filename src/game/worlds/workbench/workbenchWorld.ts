@@ -42,7 +42,6 @@ export class WorkbenchWorld implements SceneDefinition {
   private readonly spinPivot = new THREE.Group();
   private readonly vase: THREE.Mesh;
   private readonly bouquetRoot = new THREE.Group();
-  private readonly orb: THREE.Mesh;
   private readonly keyLight = new THREE.DirectionalLight(0xfff1d6, 2.2);
   private readonly plants = new PlantLibrary();
   private swayTime = 0;
@@ -83,12 +82,6 @@ export class WorkbenchWorld implements SceneDefinition {
     this.bouquetRoot.position.y = BASE_VASE_HEIGHT_CM / 100;
     this.spinPivot.add(this.vase, this.bouquetRoot);
     this.scene.add(this.spinPivot);
-
-    // A small decorative orb that always turns slowly, so you can see the game loop is alive.
-    this.orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.05, 1), new THREE.MeshStandardMaterial({ color: 0x9fcf9a, roughness: 0.5, flatShading: true }));
-    this.orb.position.set(-0.38, 0.06, 0.1);
-    this.orb.castShadow = true;
-    this.scene.add(this.orb);
   }
 
   setReducedMotion(value: boolean): void {
@@ -147,7 +140,6 @@ export class WorkbenchWorld implements SceneDefinition {
   update(stepSeconds: number): void {
     this.swayTime += stepSeconds;
     if (!this.reducedMotion) {
-      this.orb.rotation.y += stepSeconds * 0.6;
       this.bouquetRoot.rotation.z = Math.sin(this.swayTime * 0.8) * 0.01;
     }
   }

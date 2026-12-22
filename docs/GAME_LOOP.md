@@ -34,5 +34,5 @@ then moves to `observing`. With reduced motion the spin completes instantly. Aut
 
 ## Reduced motion
 
-The setting (default: follow the system) disables the finishing spin animation, camera sway, orb rotation and bouquet sway.
+The setting (default: follow the system) disables the finishing spin animation, camera sway and bouquet sway.
 Nothing meaningful depends on motion.
