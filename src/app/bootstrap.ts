@@ -32,6 +32,7 @@ import { createObserveScreen } from '../ui/screens/observeScreen';
 import { createRestartDialog } from '../ui/screens/restartDialog';
 import { createSettingsPanel } from '../ui/screens/settingsPanel';
 import { readDevice, safeLocalStorage } from './device';
+import { createTableclothChoice } from './tableclothChoice';
 import { createViewControls } from './viewControls';
 
 const FINISH_SPIN_MS = 2200;
@@ -159,28 +160,22 @@ export async function bootstrap(doc: Document): Promise<void> {
   loading.setProgress(1);
 
   // --- screens ---------------------------------------------------------------
-  const settings = createSettingsPanel(
-    doc,
-    i18n,
-    isDev,
-    () => ({ locale: i18n.locale, quality: save.settings.quality, reducedMotion: reducedMotion() }),
-    {
-      onLocale: (locale) => {
-        persist((d) => void (d.settings.locale = locale));
-        i18n.setLocale(locale);
-      },
-      onQuality: (choice: QualityChoice) => {
-        persist((d) => void (d.settings.quality = choice));
-        quality?.setChoice(choice);
-        applyQuality();
-      },
-      onReducedMotion: (value) => {
-        persist((d) => void (d.settings.reducedMotion = value));
-        applyMotionPreference();
-      },
-      onClose: () => screens.popModal(),
+  const settings = createSettingsPanel(doc, i18n, isDev, () => ({ locale: i18n.locale, quality: save.settings.quality, reducedMotion: reducedMotion() }), {
+    onLocale: (locale) => {
+      persist((d) => void (d.settings.locale = locale));
+      i18n.setLocale(locale);
     },
-  );
+    onQuality: (choice: QualityChoice) => {
+      persist((d) => void (d.settings.quality = choice));
+      quality?.setChoice(choice);
+      applyQuality();
+    },
+    onReducedMotion: (value) => {
+      persist((d) => void (d.settings.reducedMotion = value));
+      applyMotionPreference();
+    },
+    onClose: () => screens.popModal(),
+  });
   i18n.onChange(() => {
     applyDocumentLocale(doc, i18n);
     surface?.canvas.setAttribute('aria-label', i18n.t('a11y.workbench'));
@@ -192,8 +187,10 @@ export async function bootstrap(doc: Document): Promise<void> {
       void audio.unlock();
       state.go('arranging');
     },
+    onTablecloth: () => screens.pushModal(tablecloths),
     onSettings: () => screens.pushModal(settings),
   });
+  const tablecloths = createTableclothChoice(doc, i18n, world, screens, () => save.settings.tablecloth, (id) => persist((d) => void (d.settings.tablecloth = id)));
 
   const restartDialog = createRestartDialog(doc, i18n, {
     onCancel: () => screens.popModal(),

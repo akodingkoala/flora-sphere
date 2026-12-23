@@ -19,6 +19,7 @@ export interface SettingsData {
   locale: string | null; // null = follow the browser
   quality: QualityChoice;
   reducedMotion: boolean | null; // null = follow the system
+  tablecloth: string; // a tablecloth ID; 'none' = the bare wooden bench. Older saves without it get 'none'
 }
 
 export interface SaveData {
@@ -32,7 +33,7 @@ export type ParseResult =
   | { ok: false; reason: 'not-an-object' | 'unknown-version' | 'invalid-shape' };
 
 export function defaultSave(): SaveData {
-  return { version: SAVE_VERSION, settings: { locale: null, quality: 'auto', reducedMotion: null }, bouquets: [] };
+  return { version: SAVE_VERSION, settings: { locale: null, quality: 'auto', reducedMotion: null, tablecloth: 'none' }, bouquets: [] };
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -59,9 +60,11 @@ export function parseSave(raw: unknown): ParseResult {
   const locale = settings['locale'];
   const quality = settings['quality'];
   const reduced = settings['reducedMotion'];
+  const cloth = settings['tablecloth'];
   if (locale !== null && typeof locale !== 'string') return { ok: false, reason: 'invalid-shape' };
   if (typeof quality !== 'string' || !QUALITY_CHOICES.includes(quality as QualityChoice)) return { ok: false, reason: 'invalid-shape' };
   if (reduced !== null && typeof reduced !== 'boolean') return { ok: false, reason: 'invalid-shape' };
+  if (cloth !== undefined && typeof cloth !== 'string') return { ok: false, reason: 'invalid-shape' };
 
   const parsedBouquets: SavedBouquet[] = [];
   for (const b of bouquets) {
@@ -71,6 +74,6 @@ export function parseSave(raw: unknown): ParseResult {
   }
   return {
     ok: true,
-    data: { version: SAVE_VERSION, settings: { locale, quality: quality as QualityChoice, reducedMotion: reduced }, bouquets: parsedBouquets },
+    data: { version: SAVE_VERSION, settings: { locale, quality: quality as QualityChoice, reducedMotion: reduced, tablecloth: cloth ?? 'none' }, bouquets: parsedBouquets },
   };
 }

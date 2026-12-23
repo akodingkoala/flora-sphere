@@ -13,6 +13,11 @@
   "menu.tagline": "Try your bouquet before you buy it.",
   "menu.start": "Start arranging",
   "menu.settings": "Settings",
+  "menu.tablecloth": "Tablecloth",
+  "tablecloth.title": "Choose a tablecloth",
+  "tablecloth.none": "Plain wood",
+  "tablecloth.blueDaisy": "Blue daisy",
+  "tablecloth.done": "Done",
 
   "loading.message": "Setting up your workbench…",
 
