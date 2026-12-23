@@ -14,7 +14,7 @@ class MemoryStorage implements StorageLike {
 
 const valid = {
   version: SAVE_VERSION,
-  settings: { locale: 'en', quality: 'auto', reducedMotion: null },
+  settings: { locale: 'en', quality: 'auto', reducedMotion: null, tablecloth: 'blue-daisy' },
   bouquets: [{ id: 'b1', vaseId: 'cylinder', stems: [{ flowerId: 'rose' }], savedAt: '2026-12-15T00:00:00.000Z' }],
 };
 
@@ -24,11 +24,18 @@ describe('save schema', () => {
     expect(parsed).toEqual({ ok: true, data: valid });
   });
 
+  it('keeps reading saves from before tablecloths, on the bare bench', () => {
+    const { tablecloth: _dropped, ...older } = valid.settings;
+    const parsed = parseSave({ ...valid, settings: older });
+    expect(parsed.ok && parsed.data.settings.tablecloth).toBe('none');
+  });
+
   it.each([
     ['null', null, 'not-an-object'],
     ['array', [], 'not-an-object'],
     ['future version', { ...valid, version: 99 }, 'unknown-version'],
     ['bad quality', { ...valid, settings: { ...valid.settings, quality: 'insane' } }, 'invalid-shape'],
+    ['bad tablecloth', { ...valid, settings: { ...valid.settings, tablecloth: 7 } }, 'invalid-shape'],
     ['bad stem', { ...valid, bouquets: [{ ...valid.bouquets[0], stems: [{ flowerId: 7 }] }] }, 'invalid-shape'],
     ['missing bouquets', { version: SAVE_VERSION, settings: valid.settings }, 'invalid-shape'],
   ])('rejects %s', (_name, input, reason) => {

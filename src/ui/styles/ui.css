@@ -42,6 +42,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper-
 .menu-title { margin: 0; font-size: clamp(2.4rem, 8vw, 4.2rem); letter-spacing: 0.02em; color: var(--rose-deep); }
 .menu-tagline { margin: 0; font-size: 1.15rem; color: var(--ink-soft); }
 .menu-actions { display: flex; flex-direction: column; gap: 12px; inline-size: min(300px, 80vw); margin-block-start: 12px; }
+.cloth-choices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.btn.cloth-choice { flex-direction: column; gap: 8px; padding: 10px; }
+.cloth-swatch { display: block; inline-size: 100%; aspect-ratio: 150 / 96; border-radius: 10px; overflow: hidden; background: #f8f7f3; }
+.cloth-swatch canvas { display: block; inline-size: 100%; block-size: 100%; }
+.cloth-none { background: repeating-linear-gradient(90deg, #b98a5b 0 18px, #b0825a 18px 20px, #bd8f60 20px 34px, #b0825a 34px 35px); }
 
 /* Panels */
 .panel { background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px; inline-size: min(440px, 92vw); display: flex; flex-direction: column; gap: 14px; text-align: start; }

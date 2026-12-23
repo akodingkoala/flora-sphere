@@ -8,7 +8,8 @@ The UI is game-styled DOM layered over the canvas (`#ui-root`), not a website: w
 | Screen | File | Purpose |
 | --- | --- | --- |
 | Loading | `screens/loadingScreen.ts` | Progress while the renderer and assets start |
-| Main menu | `screens/mainMenu.ts` | One primary action (Start arranging), Settings secondary |
+| Main menu | `screens/mainMenu.ts` | One primary action (Start arranging), Tablecloth and Settings secondary |
+| Tablecloth picker | `screens/tableclothPicker.ts`, wired in `app/tableclothChoice.ts` | Opened from the main menu. A swatch per cloth (`game/items/tablecloths.ts`); the bare wooden bench is the default for everyone. The pick shows on the table at once and is kept in the save (`settings.tablecloth`; older saves read as `none`). The blue daisy pattern is painted from code (`tableclothPattern.ts`), on the table and in its swatch alike |
 | HUD | `screens/hud.ts`, `components/flowerPanel.ts`, `components/colorRow.ts`, `components/vaseList.ts` | Three category buttons (Showstoppers, Greenery, Line/secondary flowers) that open a panel of flower pictures at the right, an "In your vase" button that shows the vase list in the side panel (each row can take one stem out), guidance that is read aloud but not shown, height chooser (short, medium, tall; applies to flowers added next), a row of colors for the chosen flower with a turning preview, zoom buttons, Undo, Restart, Finish, and a drag hint until the player first turns the bouquet |
 | Observe | `screens/observeScreen.ts` | Result: Keep arranging (primary) or Restart |
 | Restart (modal) | `screens/restartDialog.ts` | Asks before the vase is emptied; the safe answer has the focus |
