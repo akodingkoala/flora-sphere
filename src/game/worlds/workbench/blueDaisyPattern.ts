@@ -1,17 +1,14 @@
-/**
- * The blue daisy tablecloth pattern, painted on a 2D canvas. No Three.js here, so the menu can
- * paint a swatch of it too.
- */
-export const CLOTH = '#f8f7f3';
-export const INK = '#4f75a3';
+import type { ClothPattern } from './clothPattern';
+
+/** The blue daisy tablecloth pattern. */
+const CLOTH = '#f8f7f3';
+const INK = '#4f75a3';
 /** Diamonds across and down one tile; the tile repeats with no visible seam. */
 const COLS = 4;
 const ROWS = 4;
 const CELL_W = 128;
 const CELL_H = 160;
-/** One tile in pixels, and in metres on the table. */
-export const TILE_PX = { width: COLS * CELL_W, height: ROWS * CELL_H };
-export const TILE_M = { width: COLS * 0.12, height: ROWS * 0.12 * (CELL_H / CELL_W) };
+
 
 /** A small repeatable random number per diamond, so every copy of a tile edge matches. */
 function wobble(i: number, j: number, salt: number): number {
@@ -92,3 +89,11 @@ export function paintTablecloth(ctx: CanvasRenderingContext2D): void {
     }
   }
 }
+
+export const BLUE_DAISY: ClothPattern = {
+  base: CLOTH,
+  hem: INK,
+  tilePx: { width: COLS * CELL_W, height: ROWS * CELL_H },
+  tileM: { width: COLS * 0.12, height: ROWS * 0.12 * (CELL_H / CELL_W) },
+  paint: paintTablecloth,
+};

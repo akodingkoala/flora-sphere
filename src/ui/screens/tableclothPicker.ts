@@ -1,11 +1,12 @@
 import type { I18n } from '../../i18n/i18nService';
 import { TABLECLOTHS, type TableclothId } from '../../game/items/tablecloths';
-import { paintTablecloth } from '../../game/worlds/workbench/tableclothPattern';
+import { CLOTH_PATTERNS } from '../../game/worlds/workbench/clothPatterns';
 import { Bindings, el } from '../components/dom';
 import { createButton } from '../components/gameButton';
 import type { Screen } from '../screenManager';
 
-const SWATCH = { width: 150, height: 96, scale: 0.4 };
+/** Swatch size in pixels, and pixels per metre of cloth, so every pattern shows at the same scale. */
+const SWATCH = { width: 150, height: 96, pxPerM: 300 };
 
 /** A small piece of the cloth, painted from the same code as the one on the table. */
 function swatch(doc: Document, id: TableclothId): HTMLElement {
@@ -14,10 +15,19 @@ function swatch(doc: Document, id: TableclothId): HTMLElement {
   const canvas = doc.createElement('canvas');
   canvas.width = SWATCH.width;
   canvas.height = SWATCH.height;
+  const pattern = CLOTH_PATTERNS[id];
+  const tile = doc.createElement('canvas');
+  tile.width = pattern.tilePx.width;
+  tile.height = pattern.tilePx.height;
   const ctx = canvas.getContext('2d');
-  if (ctx) {
-    ctx.scale(SWATCH.scale, SWATCH.scale);
-    paintTablecloth(ctx);
+  const tileCtx = tile.getContext('2d');
+  if (ctx && tileCtx) {
+    pattern.paint(tileCtx);
+    // Repeat the tile across the swatch, at the size it has on the table.
+    const scale = (SWATCH.pxPerM * pattern.tileM.width) / pattern.tilePx.width;
+    ctx.scale(scale, scale);
+    ctx.fillStyle = ctx.createPattern(tile, 'repeat') ?? pattern.base;
+    ctx.fillRect(0, 0, SWATCH.width / scale, SWATCH.height / scale);
   }
   box.append(canvas);
   return box;

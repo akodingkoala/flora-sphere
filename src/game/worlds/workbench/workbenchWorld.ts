@@ -6,6 +6,7 @@ import { stemHeightCm, type VaseDef } from '../../items/flowerCatalog';
 import type { TableclothId } from '../../items/tablecloths';
 import { plantLengthM, PlantLibrary, plantVariant } from './plants/plantLibrary';
 import { stemPose } from './stemLayout';
+import { CLOTH_PATTERNS } from './clothPatterns';
 import { createTablecloth } from './tablecloth';
 
 const BASE_VASE_HEIGHT_CM = 22;
@@ -46,7 +47,8 @@ export class WorkbenchWorld implements SceneDefinition {
   private readonly bouquetRoot = new THREE.Group();
   private readonly keyLight = new THREE.DirectionalLight(0xfff1d6, 2.2);
   private readonly plants = new PlantLibrary();
-  private readonly tablecloth = createTablecloth();
+  /** Cloths are made the first time they are picked, then kept. */
+  private readonly tablecloths = new Map<TableclothId, THREE.Group>();
   private swayTime = 0;
   private turn = 0;
   private spin = 0;
@@ -75,8 +77,6 @@ export class WorkbenchWorld implements SceneDefinition {
     table.receiveShadow = true;
     this.scene.add(table);
 
-    this.tablecloth.visible = false; // plain wood until the player picks a cloth
-    this.scene.add(this.tablecloth);
 
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), new THREE.MeshStandardMaterial({ color: 0xe9d8c2, roughness: 1 }));
     wall.position.set(0, 1.4, -1.2);
@@ -97,7 +97,12 @@ export class WorkbenchWorld implements SceneDefinition {
 
   /** Lays the chosen cloth on the table, or none for the bare wooden bench. */
   setTablecloth(id: TableclothId): void {
-    this.tablecloth.visible = id !== 'none';
+    if (id !== 'none' && !this.tablecloths.has(id)) {
+      const cloth = createTablecloth(CLOTH_PATTERNS[id]);
+      this.tablecloths.set(id, cloth);
+      this.scene.add(cloth);
+    }
+    for (const [clothId, cloth] of this.tablecloths) cloth.visible = clothId === id;
   }
 
   setVase(vase: VaseDef): void {
