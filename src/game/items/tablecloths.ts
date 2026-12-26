@@ -1,5 +1,5 @@
 /** Cloths the player can lay on the workbench. IDs are stable: they are kept in the save. */
-export type TableclothId = 'none' | 'blue-daisy';
+export type TableclothId = 'none' | 'blue-daisy' | 'cream-damask' | 'pink-tulip';
 
 export interface TableclothDef {
   id: TableclothId;
@@ -9,6 +9,8 @@ export interface TableclothDef {
 export const TABLECLOTHS: readonly TableclothDef[] = [
   { id: 'none', nameKey: 'tablecloth.none' },
   { id: 'blue-daisy', nameKey: 'tablecloth.blueDaisy' },
+  { id: 'cream-damask', nameKey: 'tablecloth.creamDamask' },
+  { id: 'pink-tulip', nameKey: 'tablecloth.pinkTulip' },
 ];
 
 /** Everyone starts with the bare wooden bench. */
