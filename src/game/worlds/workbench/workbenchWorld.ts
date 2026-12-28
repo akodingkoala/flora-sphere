@@ -8,30 +8,9 @@ import { plantLengthM, PlantLibrary, plantVariant } from './plants/plantLibrary'
 import { stemPose } from './stemLayout';
 import { CLOTH_PATTERNS } from './clothPatterns';
 import { createTablecloth } from './tablecloth';
+import { createVase } from './vase';
 
 const BASE_VASE_HEIGHT_CM = 22;
-
-/** A tapered vase with soft ridges running down it: on a smooth one you could not see it turning. */
-function flutedVase(topRadius: number, bottomRadius: number, height: number): THREE.BufferGeometry {
-  const ridges = 14;
-  const depth = 0.035;
-  const geometry = new THREE.CylinderGeometry(topRadius, bottomRadius, height, ridges * 10);
-  const position = geometry.getAttribute('position');
-  const normal = geometry.getAttribute('normal');
-  const n = new THREE.Vector3();
-  for (let i = 0; i < position.count; i++) {
-    const x = position.getX(i);
-    const z = position.getZ(i);
-    const angle = Math.atan2(z, x);
-    const wave = 1 + depth * Math.cos(angle * ridges);
-    position.setXYZ(i, x * wave, position.getY(i), z * wave);
-    if (Math.abs(normal.getY(i)) > 0.9) continue; // the flat top and bottom
-    const slope = depth * ridges * Math.sin(angle * ridges);
-    n.set(Math.cos(angle) * wave - Math.sin(angle) * slope, (bottomRadius - topRadius) / height, Math.sin(angle) * wave + Math.cos(angle) * slope).normalize();
-    normal.setXYZ(i, n.x, n.y, n.z);
-  }
-  return geometry;
-}
 
 /**
  * The cozy workbench: table, wall, vase, a few lights and the bouquet.
@@ -82,9 +61,7 @@ export class WorkbenchWorld implements SceneDefinition {
     wall.position.set(0, 1.4, -1.2);
     this.scene.add(wall);
 
-    this.vase = new THREE.Mesh(flutedVase(0.05, 0.07, BASE_VASE_HEIGHT_CM / 100), new THREE.MeshStandardMaterial({ color: 0xcfe3e0, roughness: 0.25, metalness: 0.05 }));
-    this.vase.position.y = BASE_VASE_HEIGHT_CM / 200;
-    this.vase.castShadow = true;
+    this.vase = createVase();
     this.bouquetRoot.position.y = BASE_VASE_HEIGHT_CM / 100;
     this.spinPivot.add(this.vase, this.bouquetRoot);
     this.scene.add(this.spinPivot);
@@ -108,7 +85,6 @@ export class WorkbenchWorld implements SceneDefinition {
   setVase(vase: VaseDef): void {
     const scale = vase.heightCm / BASE_VASE_HEIGHT_CM;
     this.vase.scale.y = scale;
-    this.vase.position.y = (BASE_VASE_HEIGHT_CM / 200) * scale;
     this.bouquetRoot.position.y = vase.heightCm / 100;
   }
 
